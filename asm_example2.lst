@@ -1,0 +1,223 @@
+ADDRESS   MACHINE / BYTES    SOURCE
+==============================================================================
+00010000  04000137          lui sp, 16384  # L32: li      sp, STACK_TOP
+00010004  00010113          addi sp, sp, 0  # expansion
+00010008  FF2002B7          lui t0, 1044992  # L33: li      t0, HEX5_HEX4_BASE
+0001000C  03028293          addi t0, t0, 48  # expansion
+00010010  0002A023          sw zero, 0(t0)  # L34: sw      zero, 0(t0)             # HEX5-4 끄기
+00010014  FF2002B7          lui t0, 1044992  # L35: li      t0, HEX3_HEX0_BASE
+00010018  02028293          addi t0, t0, 32  # expansion
+0001001C  40404337          lui t1, 263172  # L36: li      t1, SEG_DASH4
+00010020  04030313          addi t1, t1, 64  # expansion
+00010024  0062A023          sw t1, 0(t0)  # L37: sw      t1, 0(t0)               # HEX3-0 = "----"
+00010028  00000517          auipc a0, 0  # L38: la      a0, STR_BANNER
+0001002C  28250513          addi a0, a0, 642  # expansion
+00010030  1EC000EF          jal ra, PUT_STR  # L39: jal     PUT_STR
+00010034  FF2002B7          lui t0, 1044992  # L42: li      t0, LEDR_BASE
+00010038  00028293          addi t0, t0, 0  # expansion
+0001003C  0002A023          sw zero, 0(t0)  # L43: sw      zero, 0(t0)             # LED 끄기
+00010040  FF2002B7          lui t0, 1044992  # L44: li      t0, KEY_BASE
+00010044  05028293          addi t0, t0, 80  # expansion
+00010048  00F00313          addi t1, x0, 15  # L45: li      t1, 0xF
+0001004C  0062A623          sw t1, 12(t0)  # L46: sw      t1, 12(t0)              # 남아 있는 에지 모두 지우기
+00010050  00000517          auipc a0, 0  # L47: la      a0, STR_PRESS
+00010054  27950513          addi a0, a0, 633  # expansion
+00010058  1C4000EF          jal ra, PUT_STR  # L48: jal     PUT_STR
+0001005C  108000EF          jal ra, KEY0_RELEASED  # L50: jal     KEY0_RELEASED           # KEY0 을 눌렀다 뗄 때까지 대기
+00010060  FE050EE3          beq a0, x0, WAIT_START  # L51: beqz    a0, WAIT_START
+00010064  FF2022B7          lui t0, 1044994  # L54: li      t0, MTIME_BASE
+00010068  10028293          addi t0, t0, 256  # expansion
+0001006C  0002A303          lw t1, 0(t0)  # L55: lw      t1, 0(t0)               # mtime 하위 32비트 (난수 역할)
+00010070  000013B7          lui t2, 1  # L56: li      t2, 3000
+00010074  BB838393          addi t2, t2, -1096  # expansion
+00010078  02737333          remu t1, t1, t2  # L57: remu    t1, t1, t2
+0001007C  3E830313          addi t1, t1, 1000  # L58: addi    t1, t1, 1000            # 1000 ~ 3999 ms
+00010080  0000C3B7          lui t2, 12  # L59: li      t2, TICKS_PER_MS
+00010084  35038393          addi t2, t2, 848  # expansion
+00010088  027304B3          mul s1, t1, t2  # L60: mul     s1, t1, t2              # s1 = 지연 틱 수
+0001008C  0002A403          lw s0, 0(t0)  # L61: lw      s0, 0(t0)               # s0 = 시작 시각
+00010090  FF2002B7          lui t0, 1044992  # L62: li      t0, HEX3_HEX0_BASE
+00010094  02028293          addi t0, t0, 32  # expansion
+00010098  0002A023          sw zero, 0(t0)  # L63: sw      zero, 0(t0)             # HEX 끄기 (준비 중)
+0001009C  00000517          auipc a0, 0  # L64: la      a0, STR_WAIT
+000100A0  24350513          addi a0, a0, 579  # expansion
+000100A4  178000EF          jal ra, PUT_STR  # L65: jal     PUT_STR
+000100A8  FF2022B7          lui t0, 1044994  # L67: li      t0, MTIME_BASE
+000100AC  10028293          addi t0, t0, 256  # expansion
+000100B0  0002A303          lw t1, 0(t0)  # L68: lw      t1, 0(t0)
+000100B4  40830333          sub t1, t1, s0  # L69: sub     t1, t1, s0              # 경과 틱 (부호 없음, 넘어가도 정확)
+000100B8  00937863          bgeu t1, s1, LED_ON  # L70: bgeu    t1, s1, LED_ON          # 지연 시간이 지났으면 LED 켜기
+000100BC  0A8000EF          jal ra, KEY0_RELEASED  # L71: jal     KEY0_RELEASED
+000100C0  08051063          bne a0, x0, FAIL  # L72: bnez    a0, FAIL                # 너무 일찍 눌렀다
+000100C4  FE5FF06F          jal x0, WAIT_DELAY  # L73: j       WAIT_DELAY
+000100C8  FF2002B7          lui t0, 1044992  # L76: li      t0, LEDR_BASE
+000100CC  00028293          addi t0, t0, 0  # expansion
+000100D0  20000313          addi t1, x0, 512  # L77: li      t1, LEDR9
+000100D4  0062A023          sw t1, 0(t0)  # L78: sw      t1, 0(t0)               # LEDR9 켜기
+000100D8  FF2022B7          lui t0, 1044994  # L79: li      t0, MTIME_BASE
+000100DC  10028293          addi t0, t0, 256  # expansion
+000100E0  0002A403          lw s0, 0(t0)  # L80: lw      s0, 0(t0)               # 측정 시작 시각
+000100E4  080000EF          jal ra, KEY0_RELEASED  # L82: jal     KEY0_RELEASED
+000100E8  FE050EE3          beq a0, x0, WAIT_REACT  # L83: beqz    a0, WAIT_REACT
+000100EC  FF2022B7          lui t0, 1044994  # L84: li      t0, MTIME_BASE
+000100F0  10028293          addi t0, t0, 256  # expansion
+000100F4  0002A303          lw t1, 0(t0)  # L85: lw      t1, 0(t0)
+000100F8  40830333          sub t1, t1, s0  # L86: sub     t1, t1, s0              # 경과 틱
+000100FC  0000C3B7          lui t2, 12  # L87: li      t2, TICKS_PER_MS
+00010100  35038393          addi t2, t2, 848  # expansion
+00010104  02735433          divu s0, t1, t2  # L88: divu    s0, t1, t2              # s0 = 경과 ms
+00010108  FF2002B7          lui t0, 1044992  # L89: li      t0, LEDR_BASE
+0001010C  00028293          addi t0, t0, 0  # expansion
+00010110  0002A023          sw zero, 0(t0)  # L90: sw      zero, 0(t0)             # LED 끄기
+00010114  00040513          addi a0, s0, 0  # L92: mv      a0, s0
+00010118  06C000EF          jal ra, HEX_SHOW_DEC  # L93: jal     HEX_SHOW_DEC            # HEX3-0 에 ms 표시
+0001011C  00000517          auipc a0, 0  # L94: la      a0, STR_RESULT
+00010120  1D650513          addi a0, a0, 470  # expansion
+00010124  0F8000EF          jal ra, PUT_STR  # L95: jal     PUT_STR
+00010128  00040513          addi a0, s0, 0  # L96: mv      a0, s0
+0001012C  11C000EF          jal ra, PUT_DEC  # L97: jal     PUT_DEC
+00010130  00000517          auipc a0, 0  # L98: la      a0, STR_MS
+00010134  1D250513          addi a0, a0, 466  # expansion
+00010138  0E4000EF          jal ra, PUT_STR  # L99: jal     PUT_STR
+0001013C  EF9FF06F          jal x0, ROUND  # L100: j       ROUND
+00010140  FF2002B7          lui t0, 1044992  # L103: li      t0, HEX3_HEX0_BASE
+00010144  02028293          addi t0, t0, 32  # expansion
+00010148  71770337          lui t1, 464752  # L104: li      t1, SEG_FAIL
+0001014C  63830313          addi t1, t1, 1592  # expansion
+00010150  0062A023          sw t1, 0(t0)  # L105: sw      t1, 0(t0)               # "FAIL"
+00010154  00000517          auipc a0, 0  # L106: la      a0, STR_FAIL
+00010158  1B350513          addi a0, a0, 435  # expansion
+0001015C  0C0000EF          jal ra, PUT_STR  # L107: jal     PUT_STR
+00010160  ED5FF06F          jal x0, ROUND  # L108: j       ROUND
+00010164  FF2002B7          lui t0, 1044992  # L114: li      t0, KEY_BASE
+00010168  05028293          addi t0, t0, 80  # expansion
+0001016C  00C2A303          lw t1, 12(t0)  # L115: lw      t1, 12(t0)              # Edgecapture
+00010170  00137513          andi a0, t1, 1  # L116: andi    a0, t1, 1
+00010174  00050663          beq a0, x0, KR_DONE  # L117: beqz    a0, KR_DONE
+00010178  00100313          addi t1, x0, 1  # L118: li      t1, 1
+0001017C  0062A623          sw t1, 12(t0)  # L119: sw      t1, 12(t0)              # 비트 0 만 지운다
+00010180  00008067          jalr x0, 0(ra)  # L121: ret
+00010184  000022B7          lui t0, 2  # L127: li      t0, 9999
+00010188  70F28293          addi t0, t0, 1807  # expansion
+0001018C  00A2F463          bgeu t0, a0, HSD_OK  # L128: bleu    a0, t0, HSD_OK
+00010190  00028513          addi a0, t0, 0  # L129: mv      a0, t0                  # 9999 로 제한
+00010194  00000F17          auipc t5, 0  # L131: la      t5, SEG7
+00010198  10CF0F13          addi t5, t5, 268  # expansion
+0001019C  00A00313          addi t1, x0, 10  # L132: li      t1, 10
+000101A0  026573B3          remu t2, a0, t1  # L133: remu    t2, a0, t1              # 일의 자리
+000101A4  02655533          divu a0, a0, t1  # L134: divu    a0, a0, t1
+000101A8  01E383B3          add t2, t2, t5  # L135: add     t2, t2, t5
+000101AC  0003CF83          lbu t6, 0(t2)  # L136: lbu     t6, 0(t2)               # 결과 워드 (HEX0)
+000101B0  026573B3          remu t2, a0, t1  # L137: remu    t2, a0, t1              # 십의 자리
+000101B4  02655533          divu a0, a0, t1  # L138: divu    a0, a0, t1
+000101B8  01E383B3          add t2, t2, t5  # L139: add     t2, t2, t5
+000101BC  0003C383          lbu t2, 0(t2)  # L140: lbu     t2, 0(t2)
+000101C0  00839393          slli t2, t2, 8  # L141: slli    t2, t2, 8
+000101C4  007FEFB3          or t6, t6, t2  # L142: or      t6, t6, t2
+000101C8  026573B3          remu t2, a0, t1  # L143: remu    t2, a0, t1              # 백의 자리
+000101CC  02655533          divu a0, a0, t1  # L144: divu    a0, a0, t1
+000101D0  01E383B3          add t2, t2, t5  # L145: add     t2, t2, t5
+000101D4  0003C383          lbu t2, 0(t2)  # L146: lbu     t2, 0(t2)
+000101D8  01039393          slli t2, t2, 16  # L147: slli    t2, t2, 16
+000101DC  007FEFB3          or t6, t6, t2  # L148: or      t6, t6, t2
+000101E0  01E503B3          add t2, a0, t5  # L149: add     t2, a0, t5              # 천의 자리 (a0 < 10)
+000101E4  0003C383          lbu t2, 0(t2)  # L150: lbu     t2, 0(t2)
+000101E8  01839393          slli t2, t2, 24  # L151: slli    t2, t2, 24
+000101EC  007FEFB3          or t6, t6, t2  # L152: or      t6, t6, t2
+000101F0  FF2002B7          lui t0, 1044992  # L153: li      t0, HEX3_HEX0_BASE
+000101F4  02028293          addi t0, t0, 32  # expansion
+000101F8  01F2A023          sw t6, 0(t0)  # L154: sw      t6, 0(t0)
+000101FC  00008067          jalr x0, 0(ra)  # L155: ret
+00010200  FF2012B7          lui t0, 1044993  # L161: li      t0, JTAG_UART_BASE
+00010204  00028293          addi t0, t0, 0  # expansion
+00010208  0042A303          lw t1, 4(t0)  # L163: lw      t1, 4(t0)               # control 레지스터
+0001020C  01035313          srli t1, t1, 16  # L164: srli    t1, t1, 16              # WSPACE
+00010210  FE030CE3          beq t1, x0, PJ_WAIT  # L165: beqz    t1, PJ_WAIT
+00010214  00A2A023          sw a0, 0(t0)  # L166: sw      a0, 0(t0)
+00010218  00008067          jalr x0, 0(ra)  # L167: ret
+0001021C  FF810113          addi sp, sp, -8  # L173: addi    sp, sp, -8
+00010220  00112223          sw ra, 4(sp)  # L174: sw      ra, 4(sp)
+00010224  00050393          addi t2, a0, 0  # L175: mv      t2, a0                  # t2 = 문자열 포인터 (PUT_JTAG 이 보존)
+00010228  0003C503          lbu a0, 0(t2)  # L177: lbu     a0, 0(t2)
+0001022C  00050863          beq a0, x0, PS_DONE  # L178: beqz    a0, PS_DONE
+00010230  FD1FF0EF          jal ra, PUT_JTAG  # L179: jal     PUT_JTAG
+00010234  00138393          addi t2, t2, 1  # L180: addi    t2, t2, 1
+00010238  FF1FF06F          jal x0, PS_LOOP  # L181: j       PS_LOOP
+0001023C  00412083          lw ra, 4(sp)  # L183: lw      ra, 4(sp)
+00010240  00810113          addi sp, sp, 8  # L184: addi    sp, sp, 8
+00010244  00008067          jalr x0, 0(ra)  # L185: ret
+00010248  FE010113          addi sp, sp, -32  # L191: addi    sp, sp, -32
+0001024C  00112E23          sw ra, 28(sp)  # L192: sw      ra, 28(sp)
+00010250  00050E13          addi t3, a0, 0  # L193: mv      t3, a0                  # 남은 값
+00010254  00000E93          addi t4, x0, 0  # L194: li      t4, 0                   # 자릿수
+00010258  00A00F13          addi t5, x0, 10  # L195: li      t5, 10
+0001025C  03EE7FB3          remu t6, t3, t5  # L197: remu    t6, t3, t5
+00010260  030F8F93          addi t6, t6, '0'  # L198: addi    t6, t6, '0'
+00010264  01D103B3          add t2, sp, t4  # L199: add     t2, sp, t4
+00010268  01F38023          sb t6, 0(t2)  # L200: sb      t6, 0(t2)               # buf[t4] = 숫자 문자
+0001026C  001E8E93          addi t4, t4, 1  # L201: addi    t4, t4, 1
+00010270  03EE5E33          divu t3, t3, t5  # L202: divu    t3, t3, t5
+00010274  FE0E14E3          bne t3, x0, PD_CONV  # L203: bnez    t3, PD_CONV
+00010278  FFFE8E93          addi t4, t4, -1  # L205: addi    t4, t4, -1
+0001027C  01D103B3          add t2, sp, t4  # L206: add     t2, sp, t4
+00010280  0003C503          lbu a0, 0(t2)  # L207: lbu     a0, 0(t2)
+00010284  F7DFF0EF          jal ra, PUT_JTAG  # L208: jal     PUT_JTAG                # t2~t6 보존됨
+00010288  FE0E98E3          bne t4, x0, PD_OUT  # L209: bnez    t4, PD_OUT
+0001028C  01C12083          lw ra, 28(sp)  # L210: lw      ra, 28(sp)
+00010290  02010113          addi sp, sp, 32  # L211: addi    sp, sp, 32
+00010294  00008067          jalr x0, 0(ra)  # L212: ret
+000102A0  3F 06 5B 4F 66 6D 7D 07 7F 6F SEG7:       .byte 0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F
+000102AA  0A 3D 3D 3D 20 52 65 61 63 74 69 6F 6E 20 74 69 ... (31 bytes) STR_BANNER: .asciz "\n=== Reaction time tester ===\n"
+000102C9  50 72 65 73 73 20 4B 45 59 30 20 74 6F 20 73 74 ... (22 bytes) STR_PRESS:  .asciz "Press KEY0 to start.\n"
+000102DF  57 61 69 74 20 66 6F 72 20 4C 45 44 52 39 2E 2E ... (19 bytes) STR_WAIT:   .asciz "Wait for LEDR9...\n"
+000102F2  52 65 61 63 74 69 6F 6E 20 74 69 6D 65 3A 20 00 STR_RESULT: .asciz "Reaction time: "
+00010302  20 6D 73 0A 00       STR_MS:     .asciz " ms\n"
+00010307  46 41 49 4C 3A 20 74 6F 6F 20 65 61 72 6C 79 21 ... (18 bytes) STR_FAIL:   .asciz "FAIL: too early!\n"
+00010319  00 00 00             .align 2
+
+TEXT 664 bytes; ALIGNMENT 8 bytes; DATA 124 bytes; BSS 0 bytes (not in file)
+
+SYMBOLS
+NAME                         VALUE     SECTION GLOBAL
+LEDR9                        00000200    =     
+TICKS_PER_MS                 0000C350    =     
+TEXT_START                   00010000    =     
+_start                       00010000    T     G
+ROUND                        00010034    T     
+WAIT_START                   0001005C    T     
+WAIT_DELAY                   000100A8    T     
+LED_ON                       000100C8    T     
+WAIT_REACT                   000100E4    T     
+FAIL                         00010140    T     
+KEY0_RELEASED                00010164    T     
+KR_DONE                      00010180    T     
+HEX_SHOW_DEC                 00010184    T     
+HSD_OK                       00010194    T     
+PUT_JTAG                     00010200    T     
+PJ_WAIT                      00010208    T     
+PUT_STR                      0001021C    T     
+PS_LOOP                      00010228    T     
+PS_DONE                      0001023C    T     
+PUT_DEC                      00010248    T     
+PD_CONV                      0001025C    T     
+PD_OUT                       00010278    T     
+SEG7                         000102A0    D     
+_data_start                  000102A0    =     
+STR_BANNER                   000102AA    D     
+STR_PRESS                    000102C9    D     
+STR_WAIT                     000102DF    D     
+STR_RESULT                   000102F2    D     
+STR_MS                       00010302    D     
+STR_FAIL                     00010307    D     
+_bss_end                     00010320    =     
+_bss_start                   00010320    =     
+_stack_top                   00040000    =     
+STACK_TOP                    04000000    =     
+SEG_DASH4                    40404040    =     
+SEG_FAIL                     71770638    =     
+LEDR_BASE                    FF200000    =     
+HEX3_HEX0_BASE               FF200020    =     
+HEX5_HEX4_BASE               FF200030    =     
+KEY_BASE                     FF200050    =     
+JTAG_UART_BASE               FF201000    =     
+MTIME_BASE                   FF202100    =     

@@ -1,0 +1,257 @@
+ADDRESS   MACHINE / BYTES    SOURCE
+==============================================================================
+00010000  04000137          lui sp, 16384  # L31: li      sp, STACK_TOP
+00010004  00010113          addi sp, sp, 0  # expansion
+00010008  FF203437          lui s0, 1044995  # L32: li      s0, PIXEL_BUF_CTRL_BASE
+0001000C  02040413          addi s0, s0, 32  # expansion
+00010010  FF200CB7          lui s9, 1044992  # L33: li      s9, SW_BASE
+00010014  040C8C93          addi s9, s9, 64  # expansion
+00010018  FF200D37          lui s10, 1044992  # L34: li      s10, KEY_BASE
+0001001C  050D0D13          addi s10, s10, 80  # expansion
+00010020  02800493          addi s1, x0, 40  # L35: li      s1, 40                  # x
+00010024  01E00913          addi s2, x0, 30  # L36: li      s2, 30                  # y
+00010028  00100993          addi s3, x0, 1  # L37: li      s3, 1                   # dx
+0001002C  00100A13          addi s4, x0, 1  # L38: li      s4, 1                   # dy
+00010030  00000A93          addi s5, x0, 0  # L39: li      s5, 0                   # buf
+00010034  00000B13          addi s6, x0, 0  # L40: li      s6, 0                   # bounces
+00010038  00000B93          addi s7, x0, 0  # L41: li      s7, 0                   # color_idx
+0001003C  03F002B7          lui t0, 16128  # L44: li      t0, SDRAM_BACKBUF
+00010040  00028293          addi t0, t0, 0  # expansion
+00010044  00542223          sw t0, 4(s0)  # L45: sw      t0, 4(s0)               # Backbuffer = SDRAM 영역
+00010048  00442283          lw t0, 4(s0)  # L46: lw      t0, 4(s0)
+0001004C  00000317          auipc t1, 0  # L47: la      t1, PIXBUF
+00010050  2D430313          addi t1, t1, 724  # expansion
+00010054  00532023          sw t0, 0(t1)  # L48: sw      t0, 0(t1)               # PIXBUF = 뒷 버퍼(SDRAM)
+00010058  210000EF          jal ra, CLEAR_SCREEN  # L49: jal     CLEAR_SCREEN
+0001005C  2A4000EF          jal ra, WAIT_VSYNC  # L50: jal     WAIT_VSYNC              # swap: 앞 = SDRAM, 뒤 = 0x08000000
+00010060  00442283          lw t0, 4(s0)  # L51: lw      t0, 4(s0)
+00010064  00000317          auipc t1, 0  # L52: la      t1, PIXBUF
+00010068  2BC30313          addi t1, t1, 700  # expansion
+0001006C  00532023          sw t0, 0(t1)  # L53: sw      t0, 0(t1)               # PIXBUF = 0x08000000
+00010070  1F8000EF          jal ra, CLEAR_SCREEN  # L54: jal     CLEAR_SCREEN
+00010074  00000297          auipc t0, 0  # L56: la      t0, OLDX                # 두 버퍼의 '옛 공' 위치 = 시작 위치
+00010078  2B028293          addi t0, t0, 688  # expansion
+0001007C  0092A023          sw s1, 0(t0)  # L57: sw      s1, 0(t0)
+00010080  0092A223          sw s1, 4(t0)  # L58: sw      s1, 4(t0)
+00010084  00000297          auipc t0, 0  # L59: la      t0, OLDY
+00010088  2A828293          addi t0, t0, 680  # expansion
+0001008C  0122A023          sw s2, 0(t0)  # L60: sw      s2, 0(t0)
+00010090  0122A223          sw s2, 4(t0)  # L61: sw      s2, 4(t0)
+00010094  00100513          addi a0, x0, 1  # L63: li      a0, 1
+00010098  00100593          addi a1, x0, 1  # L64: li      a1, 1
+0001009C  00000617          auipc a2, 0  # L65: la      a2, STR_BOUNCE
+000100A0  2A460613          addi a2, a2, 676  # expansion
+000100A4  1EC000EF          jal ra, WRITE_TEXT  # L66: jal     WRITE_TEXT
+000100A8  00100513          addi a0, x0, 1  # L67: li      a0, 1
+000100AC  00200593          addi a1, x0, 2  # L68: li      a1, 2
+000100B0  00000617          auipc a2, 0  # L69: la      a2, STR_SPEED
+000100B4  29860613          addi a2, a2, 664  # expansion
+000100B8  1D8000EF          jal ra, WRITE_TEXT  # L70: jal     WRITE_TEXT
+000100BC  00100513          addi a0, x0, 1  # L71: li      a0, 1
+000100C0  00300593          addi a1, x0, 3  # L72: li      a1, 3
+000100C4  00000617          auipc a2, 0  # L73: la      a2, STR_HELP
+000100C8  28C60613          addi a2, a2, 652  # expansion
+000100CC  1C4000EF          jal ra, WRITE_TEXT  # L74: jal     WRITE_TEXT
+000100D0  00F00293          addi t0, x0, 15  # L75: li      t0, 0xF
+000100D4  005D2623          sw t0, 12(s10)  # L76: sw      t0, 12(s10)             # KEY 에지 지우기
+000100D8  000CAC03          lw s8, 0(s9)  # L80: lw      s8, 0(s9)
+000100DC  007C7C13          andi s8, s8, 0x7  # L81: andi    s8, s8, 0x7
+000100E0  001C0C13          addi s8, s8, 1  # L82: addi    s8, s8, 1
+000100E4  00CD2283          lw t0, 12(s10)  # L83: lw      t0, 12(s10)             # Edgecapture
+000100E8  02028663          beq t0, x0, MOVE  # L84: beqz    t0, MOVE
+000100EC  005D2623          sw t0, 12(s10)  # L85: sw      t0, 12(s10)             # 에지 지우기
+000100F0  0012F313          andi t1, t0, 0x1  # L86: andi    t1, t0, 0x1
+000100F4  00030A63          beq t1, x0, CHK_KEY1  # L87: beqz    t1, CHK_KEY1
+000100F8  001B8B93          addi s7, s7, 1  # L88: addi    s7, s7, 1               # KEY0: 다음 색
+000100FC  00600313          addi t1, x0, 6  # L89: li      t1, 6
+00010100  006BE463          bltu s7, t1, CHK_KEY1  # L90: bltu    s7, t1, CHK_KEY1
+00010104  00000B93          addi s7, x0, 0  # L91: li      s7, 0
+00010108  0022F313          andi t1, t0, 0x2  # L93: andi    t1, t0, 0x2
+0001010C  00030463          beq t1, x0, MOVE  # L94: beqz    t1, MOVE
+00010110  00000B13          addi s6, x0, 0  # L95: li      s6, 0                   # KEY1: 튕긴 횟수 리셋
+00010114  038982B3          mul t0, s3, s8  # L98: mul     t0, s3, s8
+00010118  005484B3          add s1, s1, t0  # L99: add     s1, s1, t0              # x += dx * speed
+0001011C  038A02B3          mul t0, s4, s8  # L100: mul     t0, s4, s8
+00010120  00590933          add s2, s2, t0  # L101: add     s2, s2, t0              # y += dy * speed
+00010124  00904863          blt x0, s1, X_MAX  # L102: bgtz    s1, X_MAX               # x <= 0 ?
+00010128  00000493          addi s1, x0, 0  # L103: li      s1, 0
+0001012C  00100993          addi s3, x0, 1  # L104: li      s3, 1
+00010130  001B0B13          addi s6, s6, 1  # L105: addi    s6, s6, 1
+00010134  09800293          addi t0, x0, 152  # L106: X_MAX:  li      t0, MAX_X
+00010138  0054C863          blt s1, t0, Y_MIN  # L107: blt     s1, t0, Y_MIN           # x >= MAX_X ?
+0001013C  00028493          addi s1, t0, 0  # L108: mv      s1, t0
+00010140  FFF00993          addi s3, x0, -1  # L109: li      s3, -1
+00010144  001B0B13          addi s6, s6, 1  # L110: addi    s6, s6, 1
+00010148  01204863          blt x0, s2, Y_MAX  # L111: Y_MIN:  bgtz    s2, Y_MAX               # y <= 0 ?
+0001014C  00000913          addi s2, x0, 0  # L112: li      s2, 0
+00010150  00100A13          addi s4, x0, 1  # L113: li      s4, 1
+00010154  001B0B13          addi s6, s6, 1  # L114: addi    s6, s6, 1
+00010158  07000293          addi t0, x0, 112  # L115: Y_MAX:  li      t0, MAX_Y
+0001015C  00594863          blt s2, t0, DRAW  # L116: blt     s2, t0, DRAW            # y >= MAX_Y ?
+00010160  00028913          addi s2, t0, 0  # L117: mv      s2, t0
+00010164  FFF00A13          addi s4, x0, -1  # L118: li      s4, -1
+00010168  001B0B13          addi s6, s6, 1  # L119: addi    s6, s6, 1
+0001016C  002A9293          slli t0, s5, 2  # L122: slli    t0, s5, 2               # buf * 4
+00010170  00000317          auipc t1, 0  # L123: la      t1, OLDX
+00010174  1B430313          addi t1, t1, 436  # expansion
+00010178  00530333          add t1, t1, t0  # L124: add     t1, t1, t0
+0001017C  00032503          lw a0, 0(t1)  # L125: lw      a0, 0(t1)
+00010180  00000397          auipc t2, 0  # L126: la      t2, OLDY
+00010184  1AC38393          addi t2, t2, 428  # expansion
+00010188  005383B3          add t2, t2, t0  # L127: add     t2, t2, t0
+0001018C  0003A583          lw a1, 0(t2)  # L128: lw      a1, 0(t2)
+00010190  00000613          addi a2, x0, 0  # L129: li      a2, 0                   # 검정
+00010194  08C000EF          jal ra, DRAW_BOX  # L130: jal     DRAW_BOX
+00010198  00048513          addi a0, s1, 0  # L131: mv      a0, s1
+0001019C  00090593          addi a1, s2, 0  # L132: mv      a1, s2
+000101A0  00000297          auipc t0, 0  # L133: la      t0, COLORS
+000101A4  19428293          addi t0, t0, 404  # expansion
+000101A8  001B9313          slli t1, s7, 1  # L134: slli    t1, s7, 1
+000101AC  006282B3          add t0, t0, t1  # L135: add     t0, t0, t1
+000101B0  0002D603          lhu a2, 0(t0)  # L136: lhu     a2, 0(t0)               # colors[color_idx]
+000101B4  06C000EF          jal ra, DRAW_BOX  # L137: jal     DRAW_BOX
+000101B8  002A9293          slli t0, s5, 2  # L138: slli    t0, s5, 2
+000101BC  00000317          auipc t1, 0  # L139: la      t1, OLDX
+000101C0  16830313          addi t1, t1, 360  # expansion
+000101C4  00530333          add t1, t1, t0  # L140: add     t1, t1, t0
+000101C8  00932023          sw s1, 0(t1)  # L141: sw      s1, 0(t1)               # old_x[buf] = x
+000101CC  00000317          auipc t1, 0  # L142: la      t1, OLDY
+000101D0  16030313          addi t1, t1, 352  # expansion
+000101D4  00530333          add t1, t1, t0  # L143: add     t1, t1, t0
+000101D8  01232023          sw s2, 0(t1)  # L144: sw      s2, 0(t1)               # old_y[buf] = y
+000101DC  00900513          addi a0, x0, 9  # L146: li      a0, 9                   # 튕긴 횟수 (4자리)
+000101E0  00100593          addi a1, x0, 1  # L147: li      a1, 1
+000101E4  000B0613          addi a2, s6, 0  # L148: mv      a2, s6
+000101E8  00400693          addi a3, x0, 4  # L149: li      a3, 4
+000101EC  0D4000EF          jal ra, WRITE_DEC  # L150: jal     WRITE_DEC
+000101F0  00900513          addi a0, x0, 9  # L151: li      a0, 9                   # 속도 (1자리)
+000101F4  00200593          addi a1, x0, 2  # L152: li      a1, 2
+000101F8  000C0613          addi a2, s8, 0  # L153: mv      a2, s8
+000101FC  00100693          addi a3, x0, 1  # L154: li      a3, 1
+00010200  0C0000EF          jal ra, WRITE_DEC  # L155: jal     WRITE_DEC
+00010204  0FC000EF          jal ra, WAIT_VSYNC  # L157: jal     WAIT_VSYNC              # swap + 수직 동기 대기
+00010208  00442283          lw t0, 4(s0)  # L158: lw      t0, 4(s0)
+0001020C  00000317          auipc t1, 0  # L159: la      t1, PIXBUF
+00010210  11430313          addi t1, t1, 276  # expansion
+00010214  00532023          sw t0, 0(t1)  # L160: sw      t0, 0(t1)               # 새 뒷 버퍼
+00010218  001ACA93          xori s5, s5, 1  # L161: xori    s5, s5, 1
+0001021C  EBDFF06F          jal x0, MAIN_LOOP  # L162: j       MAIN_LOOP
+00010220  00000297          auipc t0, 0  # L168: la      t0, PIXBUF
+00010224  10028293          addi t0, t0, 256  # expansion
+00010228  0002A283          lw t0, 0(t0)  # L169: lw      t0, 0(t0)
+0001022C  00959313          slli t1, a1, 9  # L170: slli    t1, a1, 9
+00010230  006282B3          add t0, t0, t1  # L171: add     t0, t0, t1
+00010234  00151313          slli t1, a0, 1  # L172: slli    t1, a0, 1
+00010238  006282B3          add t0, t0, t1  # L173: add     t0, t0, t1              # t0 = 왼쪽 위 픽셀 주소
+0001023C  00800393          addi t2, x0, 8  # L174: li      t2, BALL                # 남은 행 수
+00010240  00800E13          addi t3, x0, 8  # L176: li      t3, BALL                # 남은 열 수
+00010244  00028E93          addi t4, t0, 0  # L177: mv      t4, t0
+00010248  00CE9023          sh a2, 0(t4)  # L179: sh      a2, 0(t4)
+0001024C  002E8E93          addi t4, t4, 2  # L180: addi    t4, t4, 2
+00010250  FFFE0E13          addi t3, t3, -1  # L181: addi    t3, t3, -1
+00010254  FE0E1AE3          bne t3, x0, DB_COL  # L182: bnez    t3, DB_COL
+00010258  20028293          addi t0, t0, 512  # L183: addi    t0, t0, 512             # 다음 행 (stride 512 바이트)
+0001025C  FFF38393          addi t2, t2, -1  # L184: addi    t2, t2, -1
+00010260  FE0390E3          bne t2, x0, DB_ROW  # L185: bnez    t2, DB_ROW
+00010264  00008067          jalr x0, 0(ra)  # L186: ret
+00010268  00000297          auipc t0, 0  # L192: la      t0, PIXBUF
+0001026C  0B828293          addi t0, t0, 184  # expansion
+00010270  0002A283          lw t0, 0(t0)  # L193: lw      t0, 0(t0)
+00010274  00004337          lui t1, 4  # L194: li      t1, SCREEN_H * 512 / 4  # 워드 수
+00010278  C0030313          addi t1, t1, -1024  # expansion
+0001027C  0002A023          sw zero, 0(t0)  # L196: sw      zero, 0(t0)
+00010280  00428293          addi t0, t0, 4  # L197: addi    t0, t0, 4
+00010284  FFF30313          addi t1, t1, -1  # L198: addi    t1, t1, -1
+00010288  FE031AE3          bne t1, x0, CS_LOOP  # L199: bnez    t1, CS_LOOP
+0001028C  00008067          jalr x0, 0(ra)  # L200: ret
+00010290  090002B7          lui t0, 36864  # L206: li      t0, CHAR_BUF_BASE
+00010294  00028293          addi t0, t0, 0  # expansion
+00010298  00759313          slli t1, a1, 7  # L207: slli    t1, a1, 7
+0001029C  006282B3          add t0, t0, t1  # L208: add     t0, t0, t1
+000102A0  00A282B3          add t0, t0, a0  # L209: add     t0, t0, a0
+000102A4  00064303          lbu t1, 0(a2)  # L211: lbu     t1, 0(a2)
+000102A8  00030A63          beq t1, x0, WT_DONE  # L212: beqz    t1, WT_DONE
+000102AC  00628023          sb t1, 0(t0)  # L213: sb      t1, 0(t0)
+000102B0  00128293          addi t0, t0, 1  # L214: addi    t0, t0, 1
+000102B4  00160613          addi a2, a2, 1  # L215: addi    a2, a2, 1
+000102B8  FEDFF06F          jal x0, WT_LOOP  # L216: j       WT_LOOP
+000102BC  00008067          jalr x0, 0(ra)  # L218: ret
+000102C0  090002B7          lui t0, 36864  # L224: li      t0, CHAR_BUF_BASE
+000102C4  00028293          addi t0, t0, 0  # expansion
+000102C8  00759313          slli t1, a1, 7  # L225: slli    t1, a1, 7
+000102CC  006282B3          add t0, t0, t1  # L226: add     t0, t0, t1
+000102D0  00A282B3          add t0, t0, a0  # L227: add     t0, t0, a0
+000102D4  00D282B3          add t0, t0, a3  # L228: add     t0, t0, a3
+000102D8  FFF28293          addi t0, t0, -1  # L229: addi    t0, t0, -1              # 마지막 자리부터 거꾸로
+000102DC  00A00E13          addi t3, x0, 10  # L230: li      t3, 10
+000102E0  03C67333          remu t1, a2, t3  # L232: remu    t1, a2, t3
+000102E4  03030313          addi t1, t1, '0'  # L233: addi    t1, t1, '0'
+000102E8  00628023          sb t1, 0(t0)  # L234: sb      t1, 0(t0)
+000102EC  03C65633          divu a2, a2, t3  # L235: divu    a2, a2, t3
+000102F0  FFF28293          addi t0, t0, -1  # L236: addi    t0, t0, -1
+000102F4  FFF68693          addi a3, a3, -1  # L237: addi    a3, a3, -1
+000102F8  FE0694E3          bne a3, x0, WD_LOOP  # L238: bnez    a3, WD_LOOP
+000102FC  00008067          jalr x0, 0(ra)  # L239: ret
+00010300  FF2032B7          lui t0, 1044995  # L245: li      t0, PIXEL_BUF_CTRL_BASE
+00010304  02028293          addi t0, t0, 32  # expansion
+00010308  00100313          addi t1, x0, 1  # L246: li      t1, 1
+0001030C  0062A023          sw t1, 0(t0)  # L247: sw      t1, 0(t0)
+00010310  00C2A303          lw t1, 12(t0)  # L249: lw      t1, 12(t0)
+00010314  00137313          andi t1, t1, 1  # L250: andi    t1, t1, 1
+00010318  FE031CE3          bne t1, x0, WV_LOOP  # L251: bnez    t1, WV_LOOP
+0001031C  00008067          jalr x0, 0(ra)  # L252: ret
+00010320  00 00 00 00          PIXBUF:     .word 0                     # 지금 그리는 뒷 버퍼 시작 주소
+00010324  28 00 00 00 28 00 00 00 OLDX:       .word 40, 40                # 버퍼 0, 1 에 마지막으로 그린 공의 x
+0001032C  1E 00 00 00 1E 00 00 00 OLDY:       .word 30, 30
+00010334  00 F8 E0 07 1F 00 E0 FF 1F F8 FF FF COLORS:     .half 0xF800, 0x07E0, 0x001F, 0xFFE0, 0xF81F, 0xFFFF
+00010340  42 4F 55 4E 43 45 3A 00 STR_BOUNCE: .asciz "BOUNCE:"
+00010348  53 50 45 45 44 20 3A 00 STR_SPEED:  .asciz "SPEED :"
+00010350  4B 45 59 30 20 63 6F 6C 6F 72 20 20 4B 45 59 31 ... (36 bytes) STR_HELP:   .asciz "KEY0 color  KEY1 reset  SW2-0 speed"
+
+TEXT 800 bytes; ALIGNMENT 0 bytes; DATA 84 bytes; BSS 0 bytes (not in file)
+
+SYMBOLS
+NAME                         VALUE     SECTION GLOBAL
+BALL                         00000008    =     
+MAX_Y                        00000070    =     
+SCREEN_H                     00000078    =     
+MAX_X                        00000098    =     
+SCREEN_W                     000000A0    =     
+TEXT_START                   00010000    =     
+_start                       00010000    T     G
+MAIN_LOOP                    000100D8    T     
+CHK_KEY1                     00010108    T     
+MOVE                         00010114    T     
+X_MAX                        00010134    T     
+Y_MIN                        00010148    T     
+Y_MAX                        00010158    T     
+DRAW                         0001016C    T     
+DRAW_BOX                     00010220    T     
+DB_ROW                       00010240    T     
+DB_COL                       00010248    T     
+CLEAR_SCREEN                 00010268    T     
+CS_LOOP                      0001027C    T     
+WRITE_TEXT                   00010290    T     
+WT_LOOP                      000102A4    T     
+WT_DONE                      000102BC    T     
+WRITE_DEC                    000102C0    T     
+WD_LOOP                      000102E0    T     
+WAIT_VSYNC                   00010300    T     
+WV_LOOP                      00010310    T     
+PIXBUF                       00010320    D     
+_data_start                  00010320    =     
+OLDX                         00010324    D     
+OLDY                         0001032C    D     
+COLORS                       00010334    D     
+STR_BOUNCE                   00010340    D     
+STR_SPEED                    00010348    D     
+STR_HELP                     00010350    D     
+_bss_end                     00010380    =     
+_bss_start                   00010380    =     
+_stack_top                   00040000    =     
+SDRAM_BACKBUF                03F00000    =     
+STACK_TOP                    04000000    =     
+CHAR_BUF_BASE                09000000    =     
+SW_BASE                      FF200040    =     
+KEY_BASE                     FF200050    =     
+PIXEL_BUF_CTRL_BASE          FF203020    =     

@@ -1,0 +1,220 @@
+ADDRESS   MACHINE / BYTES    SOURCE
+==============================================================================
+00010000  04000137          lui sp, 16384  # L24: li      sp, STACK_TOP           # 스택 설정 (핸들러도 이 스택을 쓴다)
+00010004  00010113          addi sp, sp, 0  # expansion
+00010008  00000297          auipc t0, 0  # L25: la      t0, HANDLER
+0001000C  06028293          addi t0, t0, 96  # expansion
+00010010  30529073          csrrw x0, mtvec, t0  # L26: csrw    mtvec, t0               # 1. 트랩 핸들러 등록 (direct 모드)
+00010014  FF2022B7          lui t0, 1044994  # L28: li      t0, TIMER_BASE          # 2. 인터벌 타이머: 10 ms, 연속, 인터럽트
+00010018  00028293          addi t0, t0, 0  # expansion
+0001001C  0007A337          lui t1, 122  # L29: li      t1, TIMER_PERIOD
+00010020  12030313          addi t1, t1, 288  # expansion
+00010024  0062A423          sw t1, 8(t0)  # L30: sw      t1, 8(t0)               #    Periodl (하위 16비트만 저장됨)
+00010028  01035313          srli t1, t1, 16  # L31: srli    t1, t1, 16
+0001002C  0062A623          sw t1, 12(t0)  # L32: sw      t1, 12(t0)              #    Periodh
+00010030  00700313          addi t1, x0, 7  # L33: li      t1, 0x7                 #    START | CONT | ITO
+00010034  0062A223          sw t1, 4(t0)  # L34: sw      t1, 4(t0)
+00010038  FF2002B7          lui t0, 1044992  # L36: li      t0, KEY_BASE            #    KEY: 에지 지우고 KEY1, KEY0 마스크
+0001003C  05028293          addi t0, t0, 80  # expansion
+00010040  00F00313          addi t1, x0, 15  # L37: li      t1, 0xF
+00010044  0062A623          sw t1, 12(t0)  # L38: sw      t1, 12(t0)              #    Edgecapture 지우기
+00010048  00300313          addi t1, x0, 3  # L39: li      t1, 0x3
+0001004C  0062A423          sw t1, 8(t0)  # L40: sw      t1, 8(t0)               #    Interruptmask
+00010050  1AC000EF          jal ra, UPDATE_DISPLAY  # L42: jal     UPDATE_DISPLAY          #    00 00 00 표시
+00010054  000502B7          lui t0, 80  # L44: li      t0, (1 << IRQ_TIMER) | (1 << IRQ_KEY)
+00010058  00028293          addi t0, t0, 0  # expansion
+0001005C  3042A073          csrrs x0, mie, t0  # L45: csrs    mie, t0                 # 3. IRQ 16, 18 허용
+00010060  30046073          csrrsi x0, mstatus, 0x8  # L46: csrsi   mstatus, 0x8            # 4. mstatus.MIE = 1
+00010064  0000006F          jal x0, IDLE  # L48: j       IDLE                    # 모든 일은 인터럽트로 처리된다
+00010068  FE010113          addi sp, sp, -32  # L56: addi    sp, sp, -32
+0001006C  00112E23          sw ra, 28(sp)  # L57: sw      ra, 28(sp)
+00010070  00512C23          sw t0, 24(sp)  # L58: sw      t0, 24(sp)
+00010074  00612A23          sw t1, 20(sp)  # L59: sw      t1, 20(sp)
+00010078  00712823          sw t2, 16(sp)  # L60: sw      t2, 16(sp)
+0001007C  01C12623          sw t3, 12(sp)  # L61: sw      t3, 12(sp)
+00010080  00A12423          sw a0, 8(sp)  # L62: sw      a0, 8(sp)
+00010084  00B12223          sw a1, 4(sp)  # L63: sw      a1, 4(sp)
+00010088  00C12023          sw a2, 0(sp)  # L64: sw      a2, 0(sp)
+0001008C  342022F3          csrrs t0, mcause, x0  # L66: csrr    t0, mcause              # 원인: 0x80000000 | IRQ
+00010090  80000337          lui t1, 524288  # L67: li      t1, 0x80000000 | IRQ_TIMER
+00010094  01030313          addi t1, t1, 16  # expansion
+00010098  00628A63          beq t0, t1, DO_TIMER  # L68: beq     t0, t1, DO_TIMER
+0001009C  80000337          lui t1, 524288  # L69: li      t1, 0x80000000 | IRQ_KEY
+000100A0  01230313          addi t1, t1, 18  # expansion
+000100A4  00628863          beq t0, t1, DO_KEY  # L70: beq     t0, t1, DO_KEY
+000100A8  0000006F          jal x0, UNEXPECTED  # L72: j       UNEXPECTED              # 예상 밖의 트랩이면 멈춤
+000100AC  034000EF          jal ra, TIMER_ISR  # L74: jal     TIMER_ISR
+000100B0  0080006F          jal x0, EXIT_TRAP  # L75: j       EXIT_TRAP
+000100B4  0C8000EF          jal ra, KEY_ISR  # L77: jal     KEY_ISR
+000100B8  00012603          lw a2, 0(sp)  # L79: lw      a2, 0(sp)
+000100BC  00412583          lw a1, 4(sp)  # L80: lw      a1, 4(sp)
+000100C0  00812503          lw a0, 8(sp)  # L81: lw      a0, 8(sp)
+000100C4  00C12E03          lw t3, 12(sp)  # L82: lw      t3, 12(sp)
+000100C8  01012383          lw t2, 16(sp)  # L83: lw      t2, 16(sp)
+000100CC  01412303          lw t1, 20(sp)  # L84: lw      t1, 20(sp)
+000100D0  01812283          lw t0, 24(sp)  # L85: lw      t0, 24(sp)
+000100D4  01C12083          lw ra, 28(sp)  # L86: lw      ra, 28(sp)
+000100D8  02010113          addi sp, sp, 32  # L87: addi    sp, sp, 32
+000100DC  30200073          mret  # L88: mret
+000100E0  FFC10113          addi sp, sp, -4  # L94: addi    sp, sp, -4
+000100E4  00112023          sw ra, 0(sp)  # L95: sw      ra, 0(sp)
+000100E8  FF2022B7          lui t0, 1044994  # L96: li      t0, TIMER_BASE
+000100EC  00028293          addi t0, t0, 0  # expansion
+000100F0  0002A023          sw zero, 0(t0)  # L97: sw      zero, 0(t0)             # Status 에 쓰기 = TO(인터럽트 요청) 해제
+000100F4  00000297          auipc t0, 0  # L99: la      t0, RUNNING
+000100F8  1BC28293          addi t0, t0, 444  # expansion
+000100FC  0002A303          lw t1, 0(t0)  # L100: lw      t1, 0(t0)
+00010100  06030863          beq t1, x0, TIMER_DONE  # L101: beqz    t1, TIMER_DONE          # 정지 상태면 아무것도 안 함
+00010104  00000297          auipc t0, 0  # L103: la      t0, CENTIS              # ++centis
+00010108  1B028293          addi t0, t0, 432  # expansion
+0001010C  0002A303          lw t1, 0(t0)  # L104: lw      t1, 0(t0)
+00010110  00130313          addi t1, t1, 1  # L105: addi    t1, t1, 1
+00010114  06400393          addi t2, x0, 100  # L106: li      t2, 100
+00010118  04731863          bne t1, t2, TIMER_STORE_CS  # L107: bne     t1, t2, TIMER_STORE_CS
+0001011C  0002A023          sw zero, 0(t0)  # L108: sw      zero, 0(t0)             # centis = 0
+00010120  00000297          auipc t0, 0  # L109: la      t0, SECONDS             # ++seconds
+00010124  19828293          addi t0, t0, 408  # expansion
+00010128  0002A303          lw t1, 0(t0)  # L110: lw      t1, 0(t0)
+0001012C  00130313          addi t1, t1, 1  # L111: addi    t1, t1, 1
+00010130  03C00393          addi t2, x0, 60  # L112: li      t2, 60
+00010134  02731663          bne t1, t2, TIMER_STORE_SEC  # L113: bne     t1, t2, TIMER_STORE_SEC
+00010138  0002A023          sw zero, 0(t0)  # L114: sw      zero, 0(t0)             # seconds = 0
+0001013C  00000297          auipc t0, 0  # L115: la      t0, MINUTES             # ++minutes
+00010140  18028293          addi t0, t0, 384  # expansion
+00010144  0002A303          lw t1, 0(t0)  # L116: lw      t1, 0(t0)
+00010148  00130313          addi t1, t1, 1  # L117: addi    t1, t1, 1
+0001014C  06400393          addi t2, x0, 100  # L118: li      t2, 100
+00010150  00731463          bne t1, t2, TIMER_STORE_MIN  # L119: bne     t1, t2, TIMER_STORE_MIN
+00010154  00000313          addi t1, x0, 0  # L120: li      t1, 0                   # minutes = 0 (99:59.99 다음은 00:00.00)
+00010158  0062A023          sw t1, 0(t0)  # L122: sw      t1, 0(t0)
+0001015C  0100006F          jal x0, TIMER_SHOW  # L123: j       TIMER_SHOW
+00010160  0062A023          sw t1, 0(t0)  # L125: sw      t1, 0(t0)
+00010164  0080006F          jal x0, TIMER_SHOW  # L126: j       TIMER_SHOW
+00010168  0062A023          sw t1, 0(t0)  # L128: sw      t1, 0(t0)
+0001016C  090000EF          jal ra, UPDATE_DISPLAY  # L130: jal     UPDATE_DISPLAY
+00010170  00012083          lw ra, 0(sp)  # L132: lw      ra, 0(sp)
+00010174  00410113          addi sp, sp, 4  # L133: addi    sp, sp, 4
+00010178  00008067          jalr x0, 0(ra)  # L134: ret
+0001017C  FFC10113          addi sp, sp, -4  # L140: addi    sp, sp, -4
+00010180  00112023          sw ra, 0(sp)  # L141: sw      ra, 0(sp)
+00010184  FF2002B7          lui t0, 1044992  # L142: li      t0, KEY_BASE
+00010188  05028293          addi t0, t0, 80  # expansion
+0001018C  00C2A303          lw t1, 12(t0)  # L143: lw      t1, 12(t0)              # Edgecapture
+00010190  0062A623          sw t1, 12(t0)  # L144: sw      t1, 12(t0)              # 같은 값을 써서 지우기 (요청 해제)
+00010194  00237393          andi t2, t1, 0x2  # L146: andi    t2, t1, 0x2             # KEY1 ?
+00010198  02038C63          beq t2, x0, KEY_CHECK0  # L147: beqz    t2, KEY_CHECK0
+0001019C  00000297          auipc t0, 0  # L148: la      t0, RUNNING             # 리셋: running = 0, 시간 = 0
+000101A0  11428293          addi t0, t0, 276  # expansion
+000101A4  0002A023          sw zero, 0(t0)  # L149: sw      zero, 0(t0)
+000101A8  00000297          auipc t0, 0  # L150: la      t0, CENTIS
+000101AC  10C28293          addi t0, t0, 268  # expansion
+000101B0  0002A023          sw zero, 0(t0)  # L151: sw      zero, 0(t0)
+000101B4  00000297          auipc t0, 0  # L152: la      t0, SECONDS
+000101B8  10428293          addi t0, t0, 260  # expansion
+000101BC  0002A023          sw zero, 0(t0)  # L153: sw      zero, 0(t0)
+000101C0  00000297          auipc t0, 0  # L154: la      t0, MINUTES
+000101C4  0FC28293          addi t0, t0, 252  # expansion
+000101C8  0002A023          sw zero, 0(t0)  # L155: sw      zero, 0(t0)
+000101CC  0200006F          jal x0, KEY_SHOW  # L156: j       KEY_SHOW
+000101D0  00137393          andi t2, t1, 0x1  # L158: andi    t2, t1, 0x1             # KEY0 ?
+000101D4  00038C63          beq t2, x0, KEY_SHOW  # L159: beqz    t2, KEY_SHOW
+000101D8  00000297          auipc t0, 0  # L160: la      t0, RUNNING             # running ^= 1
+000101DC  0D828293          addi t0, t0, 216  # expansion
+000101E0  0002A303          lw t1, 0(t0)  # L161: lw      t1, 0(t0)
+000101E4  00134313          xori t1, t1, 1  # L162: xori    t1, t1, 1
+000101E8  0062A023          sw t1, 0(t0)  # L163: sw      t1, 0(t0)
+000101EC  010000EF          jal ra, UPDATE_DISPLAY  # L165: jal     UPDATE_DISPLAY
+000101F0  00012083          lw ra, 0(sp)  # L166: lw      ra, 0(sp)
+000101F4  00410113          addi sp, sp, 4  # L167: addi    sp, sp, 4
+000101F8  00008067          jalr x0, 0(ra)  # L168: ret
+000101FC  FFC10113          addi sp, sp, -4  # L175: addi    sp, sp, -4
+00010200  00112023          sw ra, 0(sp)  # L176: sw      ra, 0(sp)
+00010204  00000297          auipc t0, 0  # L177: la      t0, SECONDS
+00010208  0B428293          addi t0, t0, 180  # expansion
+0001020C  0002A503          lw a0, 0(t0)  # L178: lw      a0, 0(t0)
+00010210  068000EF          jal ra, TWO_DIGITS  # L179: jal     TWO_DIGITS              # a0 <- seg(초)
+00010214  01051613          slli a2, a0, 16  # L180: slli    a2, a0, 16              # 상위 하프워드에 초
+00010218  00000297          auipc t0, 0  # L181: la      t0, CENTIS
+0001021C  09C28293          addi t0, t0, 156  # expansion
+00010220  0002A503          lw a0, 0(t0)  # L182: lw      a0, 0(t0)
+00010224  054000EF          jal ra, TWO_DIGITS  # L183: jal     TWO_DIGITS              # a0 <- seg(1/100초)
+00010228  00A66633          or a2, a2, a0  # L184: or      a2, a2, a0
+0001022C  FF2002B7          lui t0, 1044992  # L185: li      t0, HEX3_HEX0_BASE
+00010230  02028293          addi t0, t0, 32  # expansion
+00010234  00C2A023          sw a2, 0(t0)  # L186: sw      a2, 0(t0)
+00010238  00000297          auipc t0, 0  # L187: la      t0, MINUTES
+0001023C  08428293          addi t0, t0, 132  # expansion
+00010240  0002A503          lw a0, 0(t0)  # L188: lw      a0, 0(t0)
+00010244  034000EF          jal ra, TWO_DIGITS  # L189: jal     TWO_DIGITS              # a0 <- seg(분)
+00010248  FF2002B7          lui t0, 1044992  # L190: li      t0, HEX5_HEX4_BASE
+0001024C  03028293          addi t0, t0, 48  # expansion
+00010250  00A2A023          sw a0, 0(t0)  # L191: sw      a0, 0(t0)
+00010254  00000297          auipc t0, 0  # L192: la      t0, RUNNING
+00010258  05C28293          addi t0, t0, 92  # expansion
+0001025C  0002A583          lw a1, 0(t0)  # L193: lw      a1, 0(t0)
+00010260  FF2002B7          lui t0, 1044992  # L194: li      t0, LEDR_BASE
+00010264  00028293          addi t0, t0, 0  # expansion
+00010268  00B2A023          sw a1, 0(t0)  # L195: sw      a1, 0(t0)               # LEDR0 = 동작 중 표시
+0001026C  00012083          lw ra, 0(sp)  # L196: lw      ra, 0(sp)
+00010270  00410113          addi sp, sp, 4  # L197: addi    sp, sp, 4
+00010274  00008067          jalr x0, 0(ra)  # L198: ret
+00010278  00A00313          addi t1, x0, 10  # L205: li      t1, 10
+0001027C  026553B3          divu t2, a0, t1  # L206: divu    t2, a0, t1              # 십의 자리
+00010280  02657E33          remu t3, a0, t1  # L207: remu    t3, a0, t1              # 일의 자리
+00010284  00000317          auipc t1, 0  # L208: la      t1, SEG7
+00010288  03C30313          addi t1, t1, 60  # expansion
+0001028C  006383B3          add t2, t2, t1  # L209: add     t2, t2, t1
+00010290  0003C383          lbu t2, 0(t2)  # L210: lbu     t2, 0(t2)               # seg[십]
+00010294  006E0E33          add t3, t3, t1  # L211: add     t3, t3, t1
+00010298  000E4E03          lbu t3, 0(t3)  # L212: lbu     t3, 0(t3)               # seg[일]
+0001029C  00839513          slli a0, t2, 8  # L213: slli    a0, t2, 8
+000102A0  01C56533          or a0, a0, t3  # L214: or      a0, a0, t3
+000102A4  00008067          jalr x0, 0(ra)  # L215: ret
+000102B0  00 00 00 00          RUNNING: .word 0                        # 1 이면 시간이 흐른다
+000102B4  00 00 00 00          CENTIS:  .word 0                        # 0 ~ 99
+000102B8  00 00 00 00          SECONDS: .word 0                        # 0 ~ 59
+000102BC  00 00 00 00          MINUTES: .word 0                        # 0 ~ 99
+000102C0  3F 06 5B 4F 66 6D 7D 07 7F 6F SEG7:    .byte 0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F
+000102CA  00 00                .align 2
+
+TEXT 680 bytes; ALIGNMENT 8 bytes; DATA 28 bytes; BSS 0 bytes (not in file)
+
+SYMBOLS
+NAME                         VALUE     SECTION GLOBAL
+IRQ_TIMER                    00000010    =     
+IRQ_KEY                      00000012    =     
+TEXT_START                   00010000    =     
+_start                       00010000    T     G
+IDLE                         00010064    T     
+HANDLER                      00010068    T     
+UNEXPECTED                   000100A8    T     
+DO_TIMER                     000100AC    T     
+DO_KEY                       000100B4    T     
+EXIT_TRAP                    000100B8    T     
+TIMER_ISR                    000100E0    T     
+TIMER_STORE_MIN              00010158    T     
+TIMER_STORE_SEC              00010160    T     
+TIMER_STORE_CS               00010168    T     
+TIMER_SHOW                   0001016C    T     
+TIMER_DONE                   00010170    T     
+KEY_ISR                      0001017C    T     
+KEY_CHECK0                   000101D0    T     
+KEY_SHOW                     000101EC    T     
+UPDATE_DISPLAY               000101FC    T     
+TWO_DIGITS                   00010278    T     
+RUNNING                      000102B0    D     
+_data_start                  000102B0    =     
+CENTIS                       000102B4    D     
+SECONDS                      000102B8    D     
+MINUTES                      000102BC    D     
+SEG7                         000102C0    D     
+_bss_end                     000102D0    =     
+_bss_start                   000102D0    =     
+_stack_top                   00040000    =     
+TIMER_PERIOD                 0007A120    =     
+STACK_TOP                    04000000    =     
+LEDR_BASE                    FF200000    =     
+HEX3_HEX0_BASE               FF200020    =     
+HEX5_HEX4_BASE               FF200030    =     
+KEY_BASE                     FF200050    =     
+TIMER_BASE                   FF202000    =     

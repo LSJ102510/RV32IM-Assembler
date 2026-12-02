@@ -1,0 +1,614 @@
+ADDRESS   MACHINE / BYTES    SOURCE
+==============================================================================
+00010000  04000137          lui sp, 16384  # L31: li      sp, STACK_TOP
+00010004  00010113          addi sp, sp, 0  # expansion
+00010008  00000297          auipc t0, 0  # L32: la      t0, HANDLER
+0001000C  07028293          addi t0, t0, 112  # expansion
+00010010  30529073          csrrw x0, mtvec, t0  # L33: csrw    mtvec, t0
+00010014  000102B7          lui t0, 16  # L34: li      t0, 1 << IRQ_TIMER
+00010018  00028293          addi t0, t0, 0  # expansion
+0001001C  3042A073          csrrs x0, mie, t0  # L35: csrs    mie, t0
+00010020  30046073          csrrsi x0, mstatus, 0x8  # L36: csrsi   mstatus, 0x8
+00010024  FF2002B7          lui t0, 1044992  # L38: li      t0, HEX3_HEX0_BASE
+00010028  02028293          addi t0, t0, 32  # expansion
+0001002C  0002A023          sw zero, 0(t0)  # L39: sw      zero, 0(t0)
+00010030  FF2002B7          lui t0, 1044992  # L40: li      t0, HEX5_HEX4_BASE
+00010034  03028293          addi t0, t0, 48  # expansion
+00010038  0002A023          sw zero, 0(t0)  # L41: sw      zero, 0(t0)
+0001003C  3D0000EF          jal ra, UPDATE_LEDS  # L42: jal     UPDATE_LEDS
+00010040  00000517          auipc a0, 0  # L43: la      a0, STR_BANNER
+00010044  7BE50513          addi a0, a0, 1982  # expansion
+00010048  650000EF          jal ra, PUT_STR  # L44: jal     PUT_STR
+0001004C  00000517          auipc a0, 0  # L46: la      a0, STR_PROMPT
+00010050  7F250513          addi a0, a0, 2034  # expansion
+00010054  644000EF          jal ra, PUT_STR  # L47: jal     PUT_STR
+00010058  00000517          auipc a0, 0  # L48: la      a0, LINE
+0001005C  73050513          addi a0, a0, 1840  # expansion
+00010060  04000593          addi a1, x0, 64  # L49: li      a1, LINE_MAX
+00010064  3DC000EF          jal ra, READ_LINE  # L50: jal     READ_LINE
+00010068  00000517          auipc a0, 0  # L51: la      a0, LINE
+0001006C  72050513          addi a0, a0, 1824  # expansion
+00010070  06C000EF          jal ra, EXECUTE  # L52: jal     EXECUTE
+00010074  FD9FF06F          jal x0, MAIN_LOOP  # L53: j       MAIN_LOOP
+00010078  FF010113          addi sp, sp, -16  # L60: addi    sp, sp, -16
+0001007C  00112623          sw ra, 12(sp)  # L61: sw      ra, 12(sp)
+00010080  00512423          sw t0, 8(sp)  # L62: sw      t0, 8(sp)
+00010084  00612223          sw t1, 4(sp)  # L63: sw      t1, 4(sp)
+00010088  00712023          sw t2, 0(sp)  # L64: sw      t2, 0(sp)
+0001008C  342022F3          csrrs t0, mcause, x0  # L65: csrr    t0, mcause
+00010090  80000337          lui t1, 524288  # L66: li      t1, 0x80000000 | IRQ_TIMER
+00010094  01030313          addi t1, t1, 16  # expansion
+00010098  04629063          bne t0, t1, UNEXPECTED  # L67: bne     t0, t1, UNEXPECTED
+0001009C  FF2022B7          lui t0, 1044994  # L68: li      t0, TIMER_BASE
+000100A0  00028293          addi t0, t0, 0  # expansion
+000100A4  0002A023          sw zero, 0(t0)  # L69: sw      zero, 0(t0)             # TO 지우기
+000100A8  00000297          auipc t0, 0  # L70: la      t0, LED9
+000100AC  6DC28293          addi t0, t0, 1756  # expansion
+000100B0  0002A303          lw t1, 0(t0)  # L71: lw      t1, 0(t0)
+000100B4  00134313          xori t1, t1, 1  # L72: xori    t1, t1, 1
+000100B8  0062A023          sw t1, 0(t0)  # L73: sw      t1, 0(t0)
+000100BC  350000EF          jal ra, UPDATE_LEDS  # L74: jal     UPDATE_LEDS
+000100C0  00012383          lw t2, 0(sp)  # L75: lw      t2, 0(sp)
+000100C4  00412303          lw t1, 4(sp)  # L76: lw      t1, 4(sp)
+000100C8  00812283          lw t0, 8(sp)  # L77: lw      t0, 8(sp)
+000100CC  00C12083          lw ra, 12(sp)  # L78: lw      ra, 12(sp)
+000100D0  01010113          addi sp, sp, 16  # L79: addi    sp, sp, 16
+000100D4  30200073          mret  # L80: mret
+000100D8  0000006F          jal x0, UNEXPECTED  # L82: j       UNEXPECTED
+000100DC  FF010113          addi sp, sp, -16  # L89: addi    sp, sp, -16
+000100E0  00112623          sw ra, 12(sp)  # L90: sw      ra, 12(sp)
+000100E4  00812423          sw s0, 8(sp)  # L91: sw      s0, 8(sp)
+000100E8  00912223          sw s1, 4(sp)  # L92: sw      s1, 4(sp)
+000100EC  01212023          sw s2, 0(sp)  # L93: sw      s2, 0(sp)
+000100F0  444000EF          jal ra, SKIP_SPACES  # L94: jal     SKIP_SPACES
+000100F4  00050413          addi s0, a0, 0  # L95: mv      s0, a0                  # cmd
+000100F8  00050493          addi s1, a0, 0  # L96: mv      s1, a0                  # arg 탐색
+000100FC  0004C283          lbu t0, 0(s1)  # L98: lbu     t0, 0(s1)
+00010100  02028463          beq t0, x0, EX_NO_ARG  # L99: beqz    t0, EX_NO_ARG
+00010104  02000313          addi t1, x0, 32  # L100: li      t1, ' '
+00010108  00628663          beq t0, t1, EX_SPLIT  # L101: beq     t0, t1, EX_SPLIT
+0001010C  00148493          addi s1, s1, 1  # L102: addi    s1, s1, 1
+00010110  FEDFF06F          jal x0, EX_FIND_END  # L103: j       EX_FIND_END
+00010114  00048023          sb zero, 0(s1)  # L105: sb      zero, 0(s1)             # 명령어 끝에 0
+00010118  00148493          addi s1, s1, 1  # L106: addi    s1, s1, 1
+0001011C  00048513          addi a0, s1, 0  # L107: mv      a0, s1
+00010120  414000EF          jal ra, SKIP_SPACES  # L108: jal     SKIP_SPACES
+00010124  00050493          addi s1, a0, 0  # L109: mv      s1, a0                  # arg
+00010128  00044283          lbu t0, 0(s0)  # L111: lbu     t0, 0(s0)
+0001012C  16028A63          beq t0, x0, EX_DONE  # L112: beqz    t0, EX_DONE             # 빈 줄
+00010130  00040513          addi a0, s0, 0  # L114: mv      a0, s0
+00010134  00000597          auipc a1, 0  # L115: la      a1, CMDS_HELP
+00010138  6B458593          addi a1, a1, 1716  # expansion
+0001013C  3B8000EF          jal ra, STR_EQ  # L116: jal     STR_EQ
+00010140  06051C63          bne a0, x0, EX_HELP  # L117: bnez    a0, EX_HELP
+00010144  00040513          addi a0, s0, 0  # L118: mv      a0, s0
+00010148  00000597          auipc a1, 0  # L119: la      a1, CMDS_LED
+0001014C  6A558593          addi a1, a1, 1701  # expansion
+00010150  3A4000EF          jal ra, STR_EQ  # L120: jal     STR_EQ
+00010154  06051A63          bne a0, x0, EX_LED  # L121: bnez    a0, EX_LED
+00010158  00040513          addi a0, s0, 0  # L122: mv      a0, s0
+0001015C  00000597          auipc a1, 0  # L123: la      a1, CMDS_HEX
+00010160  69558593          addi a1, a1, 1685  # expansion
+00010164  390000EF          jal ra, STR_EQ  # L124: jal     STR_EQ
+00010168  0A051A63          bne a0, x0, EX_HEX  # L125: bnez    a0, EX_HEX
+0001016C  00040513          addi a0, s0, 0  # L126: mv      a0, s0
+00010170  00000597          auipc a1, 0  # L127: la      a1, CMDS_SW
+00010174  68558593          addi a1, a1, 1669  # expansion
+00010178  37C000EF          jal ra, STR_EQ  # L128: jal     STR_EQ
+0001017C  0A051663          bne a0, x0, EX_SW  # L129: bnez    a0, EX_SW
+00010180  00040513          addi a0, s0, 0  # L130: mv      a0, s0
+00010184  00000597          auipc a1, 0  # L131: la      a1, CMDS_TIMER
+00010188  67458593          addi a1, a1, 1652  # expansion
+0001018C  368000EF          jal ra, STR_EQ  # L132: jal     STR_EQ
+00010190  0E051063          bne a0, x0, EX_TIMER  # L133: bnez    a0, EX_TIMER
+00010194  00000517          auipc a0, 0  # L134: la      a0, STR_UNKNOWN1        # 모르는 명령
+00010198  79650513          addi a0, a0, 1942  # expansion
+0001019C  4FC000EF          jal ra, PUT_STR  # L135: jal     PUT_STR
+000101A0  00040513          addi a0, s0, 0  # L136: mv      a0, s0
+000101A4  4F4000EF          jal ra, PUT_STR  # L137: jal     PUT_STR
+000101A8  00000517          auipc a0, 0  # L138: la      a0, STR_UNKNOWN2
+000101AC  79450513          addi a0, a0, 1940  # expansion
+000101B0  4E8000EF          jal ra, PUT_STR  # L139: jal     PUT_STR
+000101B4  0EC0006F          jal x0, EX_DONE  # L140: j       EX_DONE
+000101B8  00000517          auipc a0, 0  # L143: la      a0, STR_HELP
+000101BC  68F50513          addi a0, a0, 1679  # expansion
+000101C0  4D8000EF          jal ra, PUT_STR  # L144: jal     PUT_STR
+000101C4  0DC0006F          jal x0, EX_DONE  # L145: j       EX_DONE
+000101C8  00048513          addi a0, s1, 0  # L148: mv      a0, s1
+000101CC  3BC000EF          jal ra, PARSE_NUMBER  # L149: jal     PARSE_NUMBER            # a0 = 성공, a1 = 값
+000101D0  02050E63          beq a0, x0, EX_LED_USAGE  # L150: beqz    a0, EX_LED_USAGE
+000101D4  1FF5F913          andi s2, a1, 0x1FF  # L151: andi    s2, a1, 0x1FF
+000101D8  00000297          auipc t0, 0  # L152: la      t0, LED_VALUE
+000101DC  5A828293          addi t0, t0, 1448  # expansion
+000101E0  0122A023          sw s2, 0(t0)  # L153: sw      s2, 0(t0)
+000101E4  228000EF          jal ra, UPDATE_LEDS  # L154: jal     UPDATE_LEDS
+000101E8  00000517          auipc a0, 0  # L155: la      a0, STR_LED_RES
+000101EC  6C350513          addi a0, a0, 1731  # expansion
+000101F0  4A8000EF          jal ra, PUT_STR  # L156: jal     PUT_STR
+000101F4  00090513          addi a0, s2, 0  # L157: mv      a0, s2
+000101F8  51C000EF          jal ra, PUT_HEX  # L158: jal     PUT_HEX
+000101FC  00000517          auipc a0, 0  # L159: la      a0, STR_NL
+00010200  64550513          addi a0, a0, 1605  # expansion
+00010204  494000EF          jal ra, PUT_STR  # L160: jal     PUT_STR
+00010208  0980006F          jal x0, EX_DONE  # L161: j       EX_DONE
+0001020C  00000517          auipc a0, 0  # L163: la      a0, STR_LED_USAGE
+00010210  67A50513          addi a0, a0, 1658  # expansion
+00010214  484000EF          jal ra, PUT_STR  # L164: jal     PUT_STR
+00010218  0880006F          jal x0, EX_DONE  # L165: j       EX_DONE
+0001021C  00048513          addi a0, s1, 0  # L168: mv      a0, s1
+00010220  098000EF          jal ra, CMD_HEX_DISPLAY  # L169: jal     CMD_HEX_DISPLAY
+00010224  07C0006F          jal x0, EX_DONE  # L170: j       EX_DONE
+00010228  FF2002B7          lui t0, 1044992  # L173: li      t0, SW_BASE
+0001022C  04028293          addi t0, t0, 64  # expansion
+00010230  0002A903          lw s2, 0(t0)  # L174: lw      s2, 0(t0)
+00010234  3FF97913          andi s2, s2, 0x3FF  # L175: andi    s2, s2, 0x3FF
+00010238  00000517          auipc a0, 0  # L176: la      a0, STR_SW_RES
+0001023C  69B50513          addi a0, a0, 1691  # expansion
+00010240  458000EF          jal ra, PUT_STR  # L177: jal     PUT_STR
+00010244  00090513          addi a0, s2, 0  # L178: mv      a0, s2
+00010248  4CC000EF          jal ra, PUT_HEX  # L179: jal     PUT_HEX
+0001024C  00000517          auipc a0, 0  # L180: la      a0, STR_PAREN
+00010250  69050513          addi a0, a0, 1680  # expansion
+00010254  444000EF          jal ra, PUT_STR  # L181: jal     PUT_STR
+00010258  00090513          addi a0, s2, 0  # L182: mv      a0, s2
+0001025C  468000EF          jal ra, PUT_DEC  # L183: jal     PUT_DEC
+00010260  00000517          auipc a0, 0  # L184: la      a0, STR_CPAREN
+00010264  67F50513          addi a0, a0, 1663  # expansion
+00010268  430000EF          jal ra, PUT_STR  # L185: jal     PUT_STR
+0001026C  0340006F          jal x0, EX_DONE  # L186: j       EX_DONE
+00010270  00048513          addi a0, s1, 0  # L189: mv      a0, s1
+00010274  314000EF          jal ra, PARSE_NUMBER  # L190: jal     PARSE_NUMBER
+00010278  00050E63          beq a0, x0, EX_TIMER_USAGE  # L191: beqz    a0, EX_TIMER_USAGE
+0001027C  0000F2B7          lui t0, 15  # L192: li      t0, 60000
+00010280  A6028293          addi t0, t0, -1440  # expansion
+00010284  00B2E863          bltu t0, a1, EX_TIMER_USAGE  # L193: bgtu    a1, t0, EX_TIMER_USAGE
+00010288  00058513          addi a0, a1, 0  # L194: mv      a0, a1
+0001028C  0F4000EF          jal ra, CMD_TIMER  # L195: jal     CMD_TIMER
+00010290  0100006F          jal x0, EX_DONE  # L196: j       EX_DONE
+00010294  00000517          auipc a0, 0  # L198: la      a0, STR_TIMER_USAGE
+00010298  64E50513          addi a0, a0, 1614  # expansion
+0001029C  3FC000EF          jal ra, PUT_STR  # L199: jal     PUT_STR
+000102A0  00012903          lw s2, 0(sp)  # L201: lw      s2, 0(sp)
+000102A4  00412483          lw s1, 4(sp)  # L202: lw      s1, 4(sp)
+000102A8  00812403          lw s0, 8(sp)  # L203: lw      s0, 8(sp)
+000102AC  00C12083          lw ra, 12(sp)  # L204: lw      ra, 12(sp)
+000102B0  01010113          addi sp, sp, 16  # L205: addi    sp, sp, 16
+000102B4  00008067          jalr x0, 0(ra)  # L206: ret
+000102B8  FE010113          addi sp, sp, -32  # L213: addi    sp, sp, -32
+000102BC  00112E23          sw ra, 28(sp)  # L214: sw      ra, 28(sp)
+000102C0  00812C23          sw s0, 24(sp)  # L215: sw      s0, 24(sp)
+000102C4  00912A23          sw s1, 20(sp)  # L216: sw      s1, 20(sp)
+000102C8  01212823          sw s2, 16(sp)  # L217: sw      s2, 16(sp)
+000102CC  00012023          sw zero, 0(sp)  # L218: sw      zero, 0(sp)             # seg[0..3] = 0
+000102D0  00012223          sw zero, 4(sp)  # L219: sw      zero, 4(sp)             # seg[4..5] = 0
+000102D4  00050413          addi s0, a0, 0  # L220: mv      s0, a0
+000102D8  00000493          addi s1, x0, 0  # L221: li      s1, 0
+000102DC  009402B3          add t0, s0, s1  # L223: add     t0, s0, s1
+000102E0  0002C503          lbu a0, 0(t0)  # L224: lbu     a0, 0(t0)
+000102E4  268000EF          jal ra, HEX_DIGIT  # L225: jal     HEX_DIGIT
+000102E8  00054663          blt a0, x0, CH_COUNTED  # L226: bltz    a0, CH_COUNTED
+000102EC  00148493          addi s1, s1, 1  # L227: addi    s1, s1, 1
+000102F0  FEDFF06F          jal x0, CH_COUNT  # L228: j       CH_COUNT
+000102F4  06048463          beq s1, x0, CH_USAGE  # L230: beqz    s1, CH_USAGE
+000102F8  00600293          addi t0, x0, 6  # L231: li      t0, 6
+000102FC  0692E063          bltu t0, s1, CH_USAGE  # L232: bgtu    s1, t0, CH_USAGE
+00010300  00000913          addi s2, x0, 0  # L233: li      s2, 0
+00010304  412482B3          sub t0, s1, s2  # L235: sub     t0, s1, s2
+00010308  FFF28293          addi t0, t0, -1  # L236: addi    t0, t0, -1
+0001030C  005402B3          add t0, s0, t0  # L237: add     t0, s0, t0
+00010310  0002C503          lbu a0, 0(t0)  # L238: lbu     a0, 0(t0)
+00010314  238000EF          jal ra, HEX_DIGIT  # L239: jal     HEX_DIGIT
+00010318  00000297          auipc t0, 0  # L240: la      t0, SEG7
+0001031C  4B028293          addi t0, t0, 1200  # expansion
+00010320  00A282B3          add t0, t0, a0  # L241: add     t0, t0, a0
+00010324  0002C303          lbu t1, 0(t0)  # L242: lbu     t1, 0(t0)
+00010328  012102B3          add t0, sp, s2  # L243: add     t0, sp, s2
+0001032C  00628023          sb t1, 0(t0)  # L244: sb      t1, 0(t0)
+00010330  00190913          addi s2, s2, 1  # L245: addi    s2, s2, 1
+00010334  FC9968E3          bltu s2, s1, CH_FILL  # L246: bltu    s2, s1, CH_FILL
+00010338  00012283          lw t0, 0(sp)  # L247: lw      t0, 0(sp)               # seg[3]<<24 | seg[2]<<16 | seg[1]<<8 | seg[0]  (리틀 엔디언)
+0001033C  FF200337          lui t1, 1044992  # L248: li      t1, HEX3_HEX0_BASE
+00010340  02030313          addi t1, t1, 32  # expansion
+00010344  00532023          sw t0, 0(t1)  # L249: sw      t0, 0(t1)
+00010348  00415283          lhu t0, 4(sp)  # L250: lhu     t0, 4(sp)               # seg[5]<<8 | seg[4]
+0001034C  FF200337          lui t1, 1044992  # L251: li      t1, HEX5_HEX4_BASE
+00010350  03030313          addi t1, t1, 48  # expansion
+00010354  00532023          sw t0, 0(t1)  # L252: sw      t0, 0(t1)
+00010358  0100006F          jal x0, CH_DONE  # L253: j       CH_DONE
+0001035C  00000517          auipc a0, 0  # L255: la      a0, STR_HEX_USAGE
+00010360  55A50513          addi a0, a0, 1370  # expansion
+00010364  334000EF          jal ra, PUT_STR  # L256: jal     PUT_STR
+00010368  01012903          lw s2, 16(sp)  # L258: lw      s2, 16(sp)
+0001036C  01412483          lw s1, 20(sp)  # L259: lw      s1, 20(sp)
+00010370  01812403          lw s0, 24(sp)  # L260: lw      s0, 24(sp)
+00010374  01C12083          lw ra, 28(sp)  # L261: lw      ra, 28(sp)
+00010378  02010113          addi sp, sp, 32  # L262: addi    sp, sp, 32
+0001037C  00008067          jalr x0, 0(ra)  # L263: ret
+00010380  FF010113          addi sp, sp, -16  # L269: addi    sp, sp, -16
+00010384  00112623          sw ra, 12(sp)  # L270: sw      ra, 12(sp)
+00010388  00812423          sw s0, 8(sp)  # L271: sw      s0, 8(sp)
+0001038C  00050413          addi s0, a0, 0  # L272: mv      s0, a0
+00010390  FF2022B7          lui t0, 1044994  # L273: li      t0, TIMER_BASE
+00010394  00028293          addi t0, t0, 0  # expansion
+00010398  00800313          addi t1, x0, 8  # L274: li      t1, 0x8
+0001039C  0062A223          sw t1, 4(t0)  # L275: sw      t1, 4(t0)               # STOP
+000103A0  0002A023          sw zero, 0(t0)  # L276: sw      zero, 0(t0)             # TO 지우기
+000103A4  00041A63          bne s0, x0, CT_START  # L277: bnez    s0, CT_START
+000103A8  00000517          auipc a0, 0  # L278: la      a0, STR_TIMER_STOP
+000103AC  55950513          addi a0, a0, 1369  # expansion
+000103B0  2E8000EF          jal ra, PUT_STR  # L279: jal     PUT_STR
+000103B4  0480006F          jal x0, CT_DONE  # L280: j       CT_DONE
+000103B8  0000C337          lui t1, 12  # L282: li      t1, TICKS_PER_MS
+000103BC  35030313          addi t1, t1, 848  # expansion
+000103C0  02640333          mul t1, s0, t1  # L283: mul     t1, s0, t1
+000103C4  FFF30313          addi t1, t1, -1  # L284: addi    t1, t1, -1              # 틱 수 - 1
+000103C8  0062A423          sw t1, 8(t0)  # L285: sw      t1, 8(t0)               # Periodl
+000103CC  01035313          srli t1, t1, 16  # L286: srli    t1, t1, 16
+000103D0  0062A623          sw t1, 12(t0)  # L287: sw      t1, 12(t0)              # Periodh
+000103D4  00700313          addi t1, x0, 7  # L288: li      t1, 0x7                 # START | CONT | ITO
+000103D8  0062A223          sw t1, 4(t0)  # L289: sw      t1, 4(t0)
+000103DC  00000517          auipc a0, 0  # L290: la      a0, STR_TIMER_RES1
+000103E0  53450513          addi a0, a0, 1332  # expansion
+000103E4  2B4000EF          jal ra, PUT_STR  # L291: jal     PUT_STR
+000103E8  00040513          addi a0, s0, 0  # L292: mv      a0, s0
+000103EC  2D8000EF          jal ra, PUT_DEC  # L293: jal     PUT_DEC
+000103F0  00000517          auipc a0, 0  # L294: la      a0, STR_TIMER_RES2
+000103F4  53550513          addi a0, a0, 1333  # expansion
+000103F8  2A0000EF          jal ra, PUT_STR  # L295: jal     PUT_STR
+000103FC  00812403          lw s0, 8(sp)  # L297: lw      s0, 8(sp)
+00010400  00C12083          lw ra, 12(sp)  # L298: lw      ra, 12(sp)
+00010404  01010113          addi sp, sp, 16  # L299: addi    sp, sp, 16
+00010408  00008067          jalr x0, 0(ra)  # L300: ret
+0001040C  00000297          auipc t0, 0  # L306: la      t0, LED9
+00010410  37828293          addi t0, t0, 888  # expansion
+00010414  0002A303          lw t1, 0(t0)  # L307: lw      t1, 0(t0)
+00010418  00931313          slli t1, t1, 9  # L308: slli    t1, t1, 9
+0001041C  00000297          auipc t0, 0  # L309: la      t0, LED_VALUE
+00010420  36428293          addi t0, t0, 868  # expansion
+00010424  0002A383          lw t2, 0(t0)  # L310: lw      t2, 0(t0)
+00010428  1FF3F393          andi t2, t2, 0x1FF  # L311: andi    t2, t2, 0x1FF
+0001042C  00736333          or t1, t1, t2  # L312: or      t1, t1, t2
+00010430  FF2002B7          lui t0, 1044992  # L313: li      t0, LEDR_BASE
+00010434  00028293          addi t0, t0, 0  # expansion
+00010438  0062A023          sw t1, 0(t0)  # L314: sw      t1, 0(t0)
+0001043C  00008067          jalr x0, 0(ra)  # L315: ret
+00010440  FF010113          addi sp, sp, -16  # L322: addi    sp, sp, -16
+00010444  00112623          sw ra, 12(sp)  # L323: sw      ra, 12(sp)
+00010448  00812423          sw s0, 8(sp)  # L324: sw      s0, 8(sp)
+0001044C  00912223          sw s1, 4(sp)  # L325: sw      s1, 4(sp)
+00010450  01212023          sw s2, 0(sp)  # L326: sw      s2, 0(sp)
+00010454  00050413          addi s0, a0, 0  # L327: mv      s0, a0
+00010458  FFF58493          addi s1, a1, -1  # L328: addi    s1, a1, -1
+0001045C  00000913          addi s2, x0, 0  # L329: li      s2, 0
+00010460  20C000EF          jal ra, GET_JTAG  # L331: jal     GET_JTAG
+00010464  FE054EE3          blt a0, x0, RL_LOOP  # L332: bltz    a0, RL_LOOP             # 문자가 올 때까지 대기
+00010468  00D00293          addi t0, x0, 13  # L333: li      t0, '\r'
+0001046C  04550E63          beq a0, t0, RL_ENTER  # L334: beq     a0, t0, RL_ENTER
+00010470  00A00293          addi t0, x0, 10  # L335: li      t0, '\n'
+00010474  04550A63          beq a0, t0, RL_ENTER  # L336: beq     a0, t0, RL_ENTER
+00010478  00800293          addi t0, x0, 8  # L337: li      t0, 0x08
+0001047C  02550A63          beq a0, t0, RL_BS  # L338: beq     a0, t0, RL_BS
+00010480  07F00293          addi t0, x0, 127  # L339: li      t0, 0x7F
+00010484  02550663          beq a0, t0, RL_BS  # L340: beq     a0, t0, RL_BS
+00010488  02000293          addi t0, x0, 32  # L341: li      t0, 0x20
+0001048C  FC556AE3          bltu a0, t0, RL_LOOP  # L342: bltu    a0, t0, RL_LOOP         # 제어 문자 무시
+00010490  07F00293          addi t0, x0, 127  # L343: li      t0, 0x7F
+00010494  FC5576E3          bgeu a0, t0, RL_LOOP  # L344: bgeu    a0, t0, RL_LOOP
+00010498  FC9974E3          bgeu s2, s1, RL_LOOP  # L345: bgeu    s2, s1, RL_LOOP         # 버퍼가 가득 참
+0001049C  012402B3          add t0, s0, s2  # L346: add     t0, s0, s2
+000104A0  00A28023          sb a0, 0(t0)  # L347: sb      a0, 0(t0)               # 저장
+000104A4  00190913          addi s2, s2, 1  # L348: addi    s2, s2, 1
+000104A8  1A8000EF          jal ra, PUT_JTAG  # L349: jal     PUT_JTAG                # 에코
+000104AC  FB5FF06F          jal x0, RL_LOOP  # L350: j       RL_LOOP
+000104B0  FA0908E3          beq s2, x0, RL_LOOP  # L352: beqz    s2, RL_LOOP
+000104B4  FFF90913          addi s2, s2, -1  # L353: addi    s2, s2, -1
+000104B8  00000517          auipc a0, 0  # L354: la      a0, STR_BS              # "\b \b"
+000104BC  38B50513          addi a0, a0, 907  # expansion
+000104C0  1D8000EF          jal ra, PUT_STR  # L355: jal     PUT_STR
+000104C4  F9DFF06F          jal x0, RL_LOOP  # L356: j       RL_LOOP
+000104C8  00000517          auipc a0, 0  # L358: la      a0, STR_NL
+000104CC  37950513          addi a0, a0, 889  # expansion
+000104D0  1C8000EF          jal ra, PUT_STR  # L359: jal     PUT_STR
+000104D4  012402B3          add t0, s0, s2  # L360: add     t0, s0, s2
+000104D8  00028023          sb zero, 0(t0)  # L361: sb      zero, 0(t0)             # 문자열 끝
+000104DC  00012903          lw s2, 0(sp)  # L362: lw      s2, 0(sp)
+000104E0  00412483          lw s1, 4(sp)  # L363: lw      s1, 4(sp)
+000104E4  00812403          lw s0, 8(sp)  # L364: lw      s0, 8(sp)
+000104E8  00C12083          lw ra, 12(sp)  # L365: lw      ra, 12(sp)
+000104EC  01010113          addi sp, sp, 16  # L366: addi    sp, sp, 16
+000104F0  00008067          jalr x0, 0(ra)  # L367: ret
+000104F4  00054283          lbu t0, 0(a0)  # L373: lbu     t0, 0(a0)
+000104F8  0005C303          lbu t1, 0(a1)  # L374: lbu     t1, 0(a1)
+000104FC  06100393          addi t2, x0, 97  # L375: li      t2, 'a'
+00010500  0072E863          bltu t0, t2, SE_CMP  # L376: bltu    t0, t2, SE_CMP
+00010504  07A00393          addi t2, x0, 122  # L377: li      t2, 'z'
+00010508  0053E463          bltu t2, t0, SE_CMP  # L378: bgtu    t0, t2, SE_CMP
+0001050C  FE028293          addi t0, t0, -32  # L379: addi    t0, t0, -32             # 'a'~'z' -> 'A'~'Z'
+00010510  00629E63          bne t0, t1, SE_NO  # L381: bne     t0, t1, SE_NO
+00010514  00028863          beq t0, x0, SE_YES  # L382: beqz    t0, SE_YES
+00010518  00150513          addi a0, a0, 1  # L383: addi    a0, a0, 1
+0001051C  00158593          addi a1, a1, 1  # L384: addi    a1, a1, 1
+00010520  FD5FF06F          jal x0, STR_EQ  # L385: j       STR_EQ
+00010524  00100513          addi a0, x0, 1  # L386: SE_YES: li      a0, 1
+00010528  00008067          jalr x0, 0(ra)  # L387: ret
+0001052C  00000513          addi a0, x0, 0  # L388: SE_NO:  li      a0, 0
+00010530  00008067          jalr x0, 0(ra)  # L389: ret
+00010534  00054283          lbu t0, 0(a0)  # L393: lbu     t0, 0(a0)
+00010538  02000313          addi t1, x0, 32  # L394: li      t1, ' '
+0001053C  00629663          bne t0, t1, SS_DONE  # L395: bne     t0, t1, SS_DONE
+00010540  00150513          addi a0, a0, 1  # L396: addi    a0, a0, 1
+00010544  FF1FF06F          jal x0, SKIP_SPACES  # L397: j       SKIP_SPACES
+00010548  00008067          jalr x0, 0(ra)  # L399: ret
+0001054C  03000293          addi t0, x0, 48  # L403: li      t0, '0'
+00010550  02556863          bltu a0, t0, HD_NO  # L404: bltu    a0, t0, HD_NO
+00010554  03900293          addi t0, x0, 57  # L405: li      t0, '9'
+00010558  00A2E663          bltu t0, a0, HD_AF  # L406: bgtu    a0, t0, HD_AF
+0001055C  FD050513          addi a0, a0, -'0'  # L407: addi    a0, a0, -'0'
+00010560  00008067          jalr x0, 0(ra)  # L408: ret
+00010564  02056513          ori a0, a0, 0x20  # L409: HD_AF:  ori     a0, a0, 0x20            # 소문자로
+00010568  06100293          addi t0, x0, 97  # L410: li      t0, 'a'
+0001056C  00556A63          bltu a0, t0, HD_NO  # L411: bltu    a0, t0, HD_NO
+00010570  06600293          addi t0, x0, 102  # L412: li      t0, 'f'
+00010574  00A2E663          bltu t0, a0, HD_NO  # L413: bgtu    a0, t0, HD_NO
+00010578  FA950513          addi a0, a0, -'a' + 10  # L414: addi    a0, a0, -'a' + 10
+0001057C  00008067          jalr x0, 0(ra)  # L415: ret
+00010580  FFF00513          addi a0, x0, -1  # L416: HD_NO:  li      a0, -1
+00010584  00008067          jalr x0, 0(ra)  # L417: ret
+00010588  FF010113          addi sp, sp, -16  # L424: addi    sp, sp, -16
+0001058C  00112623          sw ra, 12(sp)  # L425: sw      ra, 12(sp)
+00010590  00812423          sw s0, 8(sp)  # L426: sw      s0, 8(sp)
+00010594  00912223          sw s1, 4(sp)  # L427: sw      s1, 4(sp)
+00010598  01212023          sw s2, 0(sp)  # L428: sw      s2, 0(sp)
+0001059C  00050413          addi s0, a0, 0  # L429: mv      s0, a0
+000105A0  00000493          addi s1, x0, 0  # L430: li      s1, 0
+000105A4  00000913          addi s2, x0, 0  # L431: li      s2, 0
+000105A8  00044283          lbu t0, 0(s0)  # L432: lbu     t0, 0(s0)
+000105AC  03000313          addi t1, x0, 48  # L433: li      t1, '0'
+000105B0  02629C63          bne t0, t1, PN_DEC  # L434: bne     t0, t1, PN_DEC
+000105B4  00144283          lbu t0, 1(s0)  # L435: lbu     t0, 1(s0)
+000105B8  0202E293          ori t0, t0, 0x20  # L436: ori     t0, t0, 0x20
+000105BC  07800313          addi t1, x0, 120  # L437: li      t1, 'x'
+000105C0  02629463          bne t0, t1, PN_DEC  # L438: bne     t0, t1, PN_DEC
+000105C4  00240413          addi s0, s0, 2  # L439: addi    s0, s0, 2               # "0x" 건너뜀
+000105C8  00044503          lbu a0, 0(s0)  # L441: lbu     a0, 0(s0)
+000105CC  F81FF0EF          jal ra, HEX_DIGIT  # L442: jal     HEX_DIGIT
+000105D0  04054463          blt a0, x0, PN_END  # L443: bltz    a0, PN_END
+000105D4  00449493          slli s1, s1, 4  # L444: slli    s1, s1, 4
+000105D8  00A484B3          add s1, s1, a0  # L445: add     s1, s1, a0
+000105DC  00100913          addi s2, x0, 1  # L446: li      s2, 1
+000105E0  00140413          addi s0, s0, 1  # L447: addi    s0, s0, 1
+000105E4  FE5FF06F          jal x0, PN_HEX  # L448: j       PN_HEX
+000105E8  00044283          lbu t0, 0(s0)  # L450: lbu     t0, 0(s0)
+000105EC  03000313          addi t1, x0, 48  # L451: li      t1, '0'
+000105F0  0262E463          bltu t0, t1, PN_END  # L452: bltu    t0, t1, PN_END
+000105F4  03900313          addi t1, x0, 57  # L453: li      t1, '9'
+000105F8  02536063          bltu t1, t0, PN_END  # L454: bgtu    t0, t1, PN_END
+000105FC  FD028293          addi t0, t0, -'0'  # L455: addi    t0, t0, -'0'
+00010600  00A00313          addi t1, x0, 10  # L456: li      t1, 10
+00010604  026484B3          mul s1, s1, t1  # L457: mul     s1, s1, t1
+00010608  005484B3          add s1, s1, t0  # L458: add     s1, s1, t0
+0001060C  00100913          addi s2, x0, 1  # L459: li      s2, 1
+00010610  00140413          addi s0, s0, 1  # L460: addi    s0, s0, 1
+00010614  FD5FF06F          jal x0, PN_DEC  # L461: j       PN_DEC
+00010618  00048593          addi a1, s1, 0  # L463: mv      a1, s1
+0001061C  00000513          addi a0, x0, 0  # L464: li      a0, 0
+00010620  00090C63          beq s2, x0, PN_RET  # L465: beqz    s2, PN_RET              # 숫자가 없었다
+00010624  00044283          lbu t0, 0(s0)  # L466: lbu     t0, 0(s0)
+00010628  00028663          beq t0, x0, PN_OK  # L467: beqz    t0, PN_OK
+0001062C  02000313          addi t1, x0, 32  # L468: li      t1, ' '
+00010630  00629463          bne t0, t1, PN_RET  # L469: bne     t0, t1, PN_RET          # 숫자 뒤에 이상한 문자
+00010634  00100513          addi a0, x0, 1  # L470: PN_OK:  li      a0, 1
+00010638  00012903          lw s2, 0(sp)  # L472: lw      s2, 0(sp)
+0001063C  00412483          lw s1, 4(sp)  # L473: lw      s1, 4(sp)
+00010640  00812403          lw s0, 8(sp)  # L474: lw      s0, 8(sp)
+00010644  00C12083          lw ra, 12(sp)  # L475: lw      ra, 12(sp)
+00010648  01010113          addi sp, sp, 16  # L476: addi    sp, sp, 16
+0001064C  00008067          jalr x0, 0(ra)  # L477: ret
+00010650  FF2012B7          lui t0, 1044993  # L483: li      t0, JTAG_UART_BASE
+00010654  00028293          addi t0, t0, 0  # expansion
+00010658  0042A303          lw t1, 4(t0)  # L485: lw      t1, 4(t0)
+0001065C  01035313          srli t1, t1, 16  # L486: srli    t1, t1, 16              # WSPACE
+00010660  FE030CE3          beq t1, x0, PJ_WAIT  # L487: beqz    t1, PJ_WAIT
+00010664  00A2A023          sw a0, 0(t0)  # L488: sw      a0, 0(t0)
+00010668  00008067          jalr x0, 0(ra)  # L489: ret
+0001066C  FF2012B7          lui t0, 1044993  # L492: li      t0, JTAG_UART_BASE
+00010670  00028293          addi t0, t0, 0  # expansion
+00010674  0002A303          lw t1, 0(t0)  # L493: lw      t1, 0(t0)
+00010678  000082B7          lui t0, 8  # L494: li      t0, 0x8000
+0001067C  00028293          addi t0, t0, 0  # expansion
+00010680  005372B3          and t0, t1, t0  # L495: and     t0, t1, t0              # RVALID
+00010684  00028663          beq t0, x0, GJ_NONE  # L496: beqz    t0, GJ_NONE
+00010688  0FF37513          andi a0, t1, 0xFF  # L497: andi    a0, t1, 0xFF
+0001068C  00008067          jalr x0, 0(ra)  # L498: ret
+00010690  FFF00513          addi a0, x0, -1  # L500: li      a0, -1
+00010694  00008067          jalr x0, 0(ra)  # L501: ret
+00010698  FF810113          addi sp, sp, -8  # L504: addi    sp, sp, -8
+0001069C  00112223          sw ra, 4(sp)  # L505: sw      ra, 4(sp)
+000106A0  00050393          addi t2, a0, 0  # L506: mv      t2, a0
+000106A4  0003C503          lbu a0, 0(t2)  # L508: lbu     a0, 0(t2)
+000106A8  00050863          beq a0, x0, PS_DONE  # L509: beqz    a0, PS_DONE
+000106AC  FA5FF0EF          jal ra, PUT_JTAG  # L510: jal     PUT_JTAG
+000106B0  00138393          addi t2, t2, 1  # L511: addi    t2, t2, 1
+000106B4  FF1FF06F          jal x0, PS_LOOP  # L512: j       PS_LOOP
+000106B8  00412083          lw ra, 4(sp)  # L514: lw      ra, 4(sp)
+000106BC  00810113          addi sp, sp, 8  # L515: addi    sp, sp, 8
+000106C0  00008067          jalr x0, 0(ra)  # L516: ret
+000106C4  FE010113          addi sp, sp, -32  # L519: addi    sp, sp, -32
+000106C8  00112E23          sw ra, 28(sp)  # L520: sw      ra, 28(sp)
+000106CC  00050E13          addi t3, a0, 0  # L521: mv      t3, a0
+000106D0  00000E93          addi t4, x0, 0  # L522: li      t4, 0
+000106D4  00A00F13          addi t5, x0, 10  # L523: li      t5, 10
+000106D8  03EE7FB3          remu t6, t3, t5  # L525: remu    t6, t3, t5
+000106DC  030F8F93          addi t6, t6, '0'  # L526: addi    t6, t6, '0'
+000106E0  01D103B3          add t2, sp, t4  # L527: add     t2, sp, t4
+000106E4  01F38023          sb t6, 0(t2)  # L528: sb      t6, 0(t2)
+000106E8  001E8E93          addi t4, t4, 1  # L529: addi    t4, t4, 1
+000106EC  03EE5E33          divu t3, t3, t5  # L530: divu    t3, t3, t5
+000106F0  FE0E14E3          bne t3, x0, PD_CONV  # L531: bnez    t3, PD_CONV
+000106F4  FFFE8E93          addi t4, t4, -1  # L533: addi    t4, t4, -1
+000106F8  01D103B3          add t2, sp, t4  # L534: add     t2, sp, t4
+000106FC  0003C503          lbu a0, 0(t2)  # L535: lbu     a0, 0(t2)
+00010700  F51FF0EF          jal ra, PUT_JTAG  # L536: jal     PUT_JTAG
+00010704  FE0E98E3          bne t4, x0, PD_OUT  # L537: bnez    t4, PD_OUT
+00010708  01C12083          lw ra, 28(sp)  # L538: lw      ra, 28(sp)
+0001070C  02010113          addi sp, sp, 32  # L539: addi    sp, sp, 32
+00010710  00008067          jalr x0, 0(ra)  # L540: ret
+00010714  FE010113          addi sp, sp, -32  # L543: addi    sp, sp, -32
+00010718  00112E23          sw ra, 28(sp)  # L544: sw      ra, 28(sp)
+0001071C  00050E13          addi t3, a0, 0  # L545: mv      t3, a0
+00010720  00000E93          addi t4, x0, 0  # L546: li      t4, 0
+00010724  00000F17          auipc t5, 0  # L547: la      t5, HEXCHARS
+00010728  0B4F0F13          addi t5, t5, 180  # expansion
+0001072C  00FE7F93          andi t6, t3, 0xF  # L549: andi    t6, t3, 0xF
+00010730  01FF0FB3          add t6, t5, t6  # L550: add     t6, t5, t6
+00010734  000FCF83          lbu t6, 0(t6)  # L551: lbu     t6, 0(t6)
+00010738  01D103B3          add t2, sp, t4  # L552: add     t2, sp, t4
+0001073C  01F38023          sb t6, 0(t2)  # L553: sb      t6, 0(t2)
+00010740  001E8E93          addi t4, t4, 1  # L554: addi    t4, t4, 1
+00010744  004E5E13          srli t3, t3, 4  # L555: srli    t3, t3, 4
+00010748  FE0E12E3          bne t3, x0, PH_CONV  # L556: bnez    t3, PH_CONV
+0001074C  03000513          addi a0, x0, 48  # L557: li      a0, '0'
+00010750  F01FF0EF          jal ra, PUT_JTAG  # L558: jal     PUT_JTAG
+00010754  07800513          addi a0, x0, 120  # L559: li      a0, 'x'
+00010758  EF9FF0EF          jal ra, PUT_JTAG  # L560: jal     PUT_JTAG
+0001075C  FFFE8E93          addi t4, t4, -1  # L562: addi    t4, t4, -1
+00010760  01D103B3          add t2, sp, t4  # L563: add     t2, sp, t4
+00010764  0003C503          lbu a0, 0(t2)  # L564: lbu     a0, 0(t2)
+00010768  EE9FF0EF          jal ra, PUT_JTAG  # L565: jal     PUT_JTAG
+0001076C  FE0E98E3          bne t4, x0, PH_OUT  # L566: bnez    t4, PH_OUT
+00010770  01C12083          lw ra, 28(sp)  # L567: lw      ra, 28(sp)
+00010774  02010113          addi sp, sp, 32  # L568: addi    sp, sp, 32
+00010778  00008067          jalr x0, 0(ra)  # L569: ret
+00010780  00 00 00 00          LED_VALUE:  .word 0
+00010784  00 00 00 00          LED9:       .word 0
+00010788  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ... (64 bytes) LINE:       .space LINE_MAX
+000107C8  3F 06 5B 4F 66 6D 7D 07 7F 6F 77 7C 39 5E 79 71 SEG7:       .byte 0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F, 0x77, 0x7C, 0x39, 0x5E, 0x79, 0x71
+000107D8  30 31 32 33 34 35 36 37 38 39 41 42 43 44 45 46 HEXCHARS:   .ascii "0123456789ABCDEF"
+000107E8  48 45 4C 50 00       CMDS_HELP:  .asciz "HELP"
+000107ED  4C 45 44 00          CMDS_LED:   .asciz "LED"
+000107F1  48 45 58 00          CMDS_HEX:   .asciz "HEX"
+000107F5  53 57 00             CMDS_SW:    .asciz "SW"
+000107F8  54 49 4D 45 52 00    CMDS_TIMER: .asciz "TIMER"
+000107FE  0A 3D 3D 3D 20 52 49 53 43 2D 56 20 44 45 31 30 ... (64 bytes) STR_BANNER: .asciz "\n=== RISC-V DE10-Lite command shell ===\ntype HELP for commands\n"
+0001083E  3E 20 00             STR_PROMPT: .asciz "> "
+00010841  0A 00                STR_NL:     .asciz "\n"
+00010843  08 20 08 00          STR_BS:     .asciz "\b \b"
+00010847  63 6F 6D 6D 61 6E 64 73 3A 20 48 45 4C 50 20 7C ... (63 bytes) STR_HELP:   .asciz "commands: HELP | LED <value> | HEX <digits> | SW | TIMER <ms>\n"
+00010886  75 73 61 67 65 3A 20 4C 45 44 20 3C 76 61 6C 75 ... (37 bytes) STR_LED_USAGE:   .asciz "usage: LED <value>   e.g. LED 0x155\n"
+000108AB  4C 45 44 52 38 2D 30 20 3D 20 00 STR_LED_RES:     .asciz "LEDR8-0 = "
+000108B6  75 73 61 67 65 3A 20 48 45 58 20 3C 31 2D 36 20 ... (29 bytes) STR_HEX_USAGE:   .asciz "usage: HEX <1-6 hex digits>\n"
+000108D3  53 57 39 2D 30 20 3D 20 00 STR_SW_RES:      .asciz "SW9-0 = "
+000108DC  20 28 00             STR_PAREN:       .asciz " ("
+000108DF  29 0A 00             STR_CPAREN:      .asciz ")\n"
+000108E2  75 73 61 67 65 3A 20 54 49 4D 45 52 20 3C 6D 73 ... (31 bytes) STR_TIMER_USAGE: .asciz "usage: TIMER <ms>  (0 = stop)\n"
+00010901  74 69 6D 65 72 20 73 74 6F 70 70 65 64 0A 00 STR_TIMER_STOP:  .asciz "timer stopped\n"
+00010910  4C 45 44 52 39 20 74 6F 67 67 6C 65 73 20 65 76 ... (21 bytes) STR_TIMER_RES1:  .asciz "LEDR9 toggles every "
+00010925  20 6D 73 0A 00       STR_TIMER_RES2:  .asciz " ms\n"
+0001092A  75 6E 6B 6E 6F 77 6E 20 63 6F 6D 6D 61 6E 64 3A ... (18 bytes) STR_UNKNOWN1:    .asciz "unknown command: "
+0001093C  20 20 28 74 79 70 65 20 48 45 4C 50 29 0A 00 STR_UNKNOWN2:    .asciz "  (type HELP)\n"
+0001094B  00                   .align 2
+
+TEXT 1916 bytes; ALIGNMENT 4 bytes; DATA 460 bytes; BSS 0 bytes (not in file)
+
+SYMBOLS
+NAME                         VALUE     SECTION GLOBAL
+IRQ_TIMER                    00000010    =     
+LINE_MAX                     00000040    =     
+TICKS_PER_MS                 0000C350    =     
+TEXT_START                   00010000    =     
+_start                       00010000    T     G
+MAIN_LOOP                    0001004C    T     
+HANDLER                      00010078    T     
+UNEXPECTED                   000100D8    T     
+EXECUTE                      000100DC    T     
+EX_FIND_END                  000100FC    T     
+EX_SPLIT                     00010114    T     
+EX_NO_ARG                    00010128    T     
+EX_HELP                      000101B8    T     
+EX_LED                       000101C8    T     
+EX_LED_USAGE                 0001020C    T     
+EX_HEX                       0001021C    T     
+EX_SW                        00010228    T     
+EX_TIMER                     00010270    T     
+EX_TIMER_USAGE               00010294    T     
+EX_DONE                      000102A0    T     
+CMD_HEX_DISPLAY              000102B8    T     
+CH_COUNT                     000102DC    T     
+CH_COUNTED                   000102F4    T     
+CH_FILL                      00010304    T     
+CH_USAGE                     0001035C    T     
+CH_DONE                      00010368    T     
+CMD_TIMER                    00010380    T     
+CT_START                     000103B8    T     
+CT_DONE                      000103FC    T     
+UPDATE_LEDS                  0001040C    T     
+READ_LINE                    00010440    T     
+RL_LOOP                      00010460    T     
+RL_BS                        000104B0    T     
+RL_ENTER                     000104C8    T     
+STR_EQ                       000104F4    T     
+SE_CMP                       00010510    T     
+SE_YES                       00010524    T     
+SE_NO                        0001052C    T     
+SKIP_SPACES                  00010534    T     
+SS_DONE                      00010548    T     
+HEX_DIGIT                    0001054C    T     
+HD_AF                        00010564    T     
+HD_NO                        00010580    T     
+PARSE_NUMBER                 00010588    T     
+PN_HEX                       000105C8    T     
+PN_DEC                       000105E8    T     
+PN_END                       00010618    T     
+PN_OK                        00010634    T     
+PN_RET                       00010638    T     
+PUT_JTAG                     00010650    T     
+PJ_WAIT                      00010658    T     
+GET_JTAG                     0001066C    T     
+GJ_NONE                      00010690    T     
+PUT_STR                      00010698    T     
+PS_LOOP                      000106A4    T     
+PS_DONE                      000106B8    T     
+PUT_DEC                      000106C4    T     
+PD_CONV                      000106D8    T     
+PD_OUT                       000106F4    T     
+PUT_HEX                      00010714    T     
+PH_CONV                      0001072C    T     
+PH_OUT                       0001075C    T     
+LED_VALUE                    00010780    D     
+_data_start                  00010780    =     
+LED9                         00010784    D     
+LINE                         00010788    D     
+SEG7                         000107C8    D     
+HEXCHARS                     000107D8    D     
+CMDS_HELP                    000107E8    D     
+CMDS_LED                     000107ED    D     
+CMDS_HEX                     000107F1    D     
+CMDS_SW                      000107F5    D     
+CMDS_TIMER                   000107F8    D     
+STR_BANNER                   000107FE    D     
+STR_PROMPT                   0001083E    D     
+STR_NL                       00010841    D     
+STR_BS                       00010843    D     
+STR_HELP                     00010847    D     
+STR_LED_USAGE                00010886    D     
+STR_LED_RES                  000108AB    D     
+STR_HEX_USAGE                000108B6    D     
+STR_SW_RES                   000108D3    D     
+STR_PAREN                    000108DC    D     
+STR_CPAREN                   000108DF    D     
+STR_TIMER_USAGE              000108E2    D     
+STR_TIMER_STOP               00010901    D     
+STR_TIMER_RES1               00010910    D     
+STR_TIMER_RES2               00010925    D     
+STR_UNKNOWN1                 0001092A    D     
+STR_UNKNOWN2                 0001093C    D     
+_bss_end                     00010950    =     
+_bss_start                   00010950    =     
+_stack_top                   00040000    =     
+STACK_TOP                    04000000    =     
+LEDR_BASE                    FF200000    =     
+HEX3_HEX0_BASE               FF200020    =     
+HEX5_HEX4_BASE               FF200030    =     
+SW_BASE                      FF200040    =     
+JTAG_UART_BASE               FF201000    =     
+TIMER_BASE                   FF202000    =     
